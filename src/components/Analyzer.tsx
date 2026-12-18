@@ -29,42 +29,74 @@ type AnalysisResult = {
 type Preset = { label: string; value: string; note: string };
 
 const MODEL_PRESETS: Record<Provider, Preset[]> = {
+  // Solo modelos NO marcados como deprecated/retired en la doc oficial.
+  // Gemini: https://ai.google.dev/gemini-api/docs/deprecations
+  // (gemini-2.0-flash, gemini-2.5-flash, gemini-2.5-pro = deprecated -> excluidos)
   gemini: [
-    { label: 'Gemini 2.5 Pro (recomendado / recommended)', value: 'gemini-2.5-pro', note: 'Más razonamiento y mejor lectura de evidencia. / Strongest reasoning and PDF reading.' },
-    { label: 'Gemini 2.5 Flash', value: 'gemini-2.5-flash', note: 'Rápido y capaz. / Fast and capable.' },
-    { label: 'Gemini 2.5 Flash Lite', value: 'gemini-2.5-flash-lite', note: 'Muy rápido y económico. / Very fast and low cost.' },
-    { label: 'Gemini 2.0 Flash', value: 'gemini-2.0-flash', note: 'Rápido, buena opción general. / Fast general option.' },
-    { label: 'Gemini 2.0 Flash Lite', value: 'gemini-2.0-flash-lite', note: 'Ligero y económico. / Lightweight and low cost.' },
-    { label: 'Gemini 1.5 Pro', value: 'gemini-1.5-pro', note: 'Modelo anterior, estable. / Previous stable model.' },
-    { label: 'Gemini 1.5 Flash', value: 'gemini-1.5-flash', note: 'Modelo anterior, rápido. / Previous fast model.' },
+    { label: 'Gemini 2.5 Flash Lite (recomendado / recommended)', value: 'gemini-2.5-flash-lite', note: 'No deprecado (doc oficial). Rápido y económico. / Not deprecated (official docs). Fast and low cost.' },
+    { label: 'Gemini Flash (latest)', value: 'gemini-flash-latest', note: 'Alias estable, no deprecado. / Stable alias, not deprecated.' },
+    { label: 'Gemini Flash Lite (latest)', value: 'gemini-flash-lite-latest', note: 'Alias estable, no deprecado. / Stable alias, not deprecated.' },
   ],
+  // OpenAI: https://platform.openai.com/docs/deprecations (modelos no listados como deprecated)
+  // Nota: los antiguos (gpt-4o, gpt-4.1, o1/o3/o4-mini, etc.) figuran como deprecated/shutdown.
   openai: [
-    { label: 'GPT-4.1 (recomendado / recommended)', value: 'gpt-4.1', note: 'Fuerte siguiendo rúbricas y dando feedback detallado. / Strong rubric-following and detailed feedback.' },
-    { label: 'GPT-4.1 mini', value: 'gpt-4.1-mini', note: 'Más rápido y económico. / Faster and cheaper.' },
-    { label: 'GPT-4.1 nano', value: 'gpt-4.1-nano', note: 'Muy rápido y económico. / Very fast and low cost.' },
-    { label: 'GPT-4o', value: 'gpt-4o', note: 'Buen balance calidad/velocidad. / Good quality/speed balance.' },
-    { label: 'GPT-4o mini', value: 'gpt-4o-mini', note: 'Económico y rápido. / Affordable and fast.' },
-    { label: 'o3 (razonamiento)', value: 'o3', note: 'Más razonamiento, puede tardar más. / More reasoning, may take longer.' },
-    { label: 'o4-mini (razonamiento)', value: 'o4-mini', note: 'Razonamiento rápido. / Fast reasoning.' },
-    { label: 'o3-mini (razonamiento)', value: 'o3-mini', note: 'Razonamiento económico. / Affordable reasoning.' },
-    { label: 'o1', value: 'o1', note: 'Razonamiento profundo (según acceso). / Deep reasoning (if available).' },
+    { label: 'GPT-6 Luna (recomendado / recommended)', value: 'gpt-6-luna', note: 'Modelo actual en el catálogo oficial; eficiente para tareas de alto volumen. / Current official catalog model; efficient for high-volume tasks.' },
+    { label: 'GPT-6.2 Sol', value: 'gpt-6.2-sol', note: 'Balance calidad/costo según catálogo oficial. / Quality/cost balance per official catalog.' },
   ],
+  // Anthropic: https://platform.claude.com/docs/en/about-claude/model-deprecations
+  // (sonnet-4-20250514, opus-4-0/4.1, 3.7/3.5/3 sonnet/haiku/opus = retired/deprecated -> excluidos)
   claude: [
-    { label: 'Claude Sonnet 4 (recomendado / recommended)', value: 'claude-sonnet-4-20250514', note: 'Muy buen criterio y redacción. / Excellent judgment and writing.' },
-    { label: 'Claude 3.7 Sonnet', value: 'claude-3-7-sonnet-20250219', note: 'Buen razonamiento. / Good reasoning.' },
-    { label: 'Claude 3.5 Sonnet', value: 'claude-3-5-sonnet-20241022', note: 'Sólido y popular. / Solid and popular.' },
-    { label: 'Claude 3.5 Haiku', value: 'claude-3-5-haiku-20241022', note: 'Rápido y económico. / Fast and affordable.' },
-    { label: 'Claude 3 Opus', value: 'claude-3-opus-20240229', note: 'Modelo potente (más lento/caro). / Powerful (slower/costlier).' },
-    { label: 'Claude 3 Sonnet', value: 'claude-3-sonnet-20240229', note: 'Modelo anterior equilibrado. / Older balanced model.' },
-    { label: 'Claude 3 Haiku', value: 'claude-3-haiku-20240307', note: 'Modelo anterior rápido. / Older fast model.' },
+    { label: 'Claude Haiku 4.5 (recomendado / recommended)', value: 'claude-haiku-4-5-20251001', note: 'Activo (no deprecado) según doc oficial. / Active (not deprecated) per official docs.' },
+    { label: 'Claude Sonnet 4.6', value: 'claude-sonnet-4-6', note: 'Activo según doc oficial. / Active per official docs.' },
+    { label: 'Claude Opus 4.6', value: 'claude-opus-4-6', note: 'Activo según doc oficial. / Active per official docs.' },
   ],
 };
 
 const DEFAULT_MODEL: Record<Provider, string> = {
-  gemini: 'gemini-2.5-pro',
-  openai: 'gpt-4.1',
-  claude: 'claude-sonnet-4-20250514',
+  gemini: 'gemini-2.5-flash-lite',
+  openai: 'gpt-6-luna',
+  claude: 'claude-haiku-4-5-20251001',
 };
+
+// Modelos retirados/deprecados (doc oficial) que no deben autoseleccionarse.
+const DEPRECATED_MODELS = new Set([
+  // Gemini (https://ai.google.dev/gemini-api/docs/deprecations)
+  'gemini-1.5-pro',
+  'gemini-1.5-flash',
+  'gemini-1.5-pro-latest',
+  'gemini-1.5-flash-latest',
+  'gemini-pro',
+  'gemini-2.0-flash',
+  'gemini-2.0-flash-001',
+  'gemini-2.0-flash-lite',
+  'gemini-2.0-flash-lite-001',
+  'gemini-2.5-flash',
+  'gemini-2.5-pro',
+  // OpenAI (https://platform.openai.com/docs/deprecations)
+  'gpt-4o',
+  'gpt-4o-mini',
+  'gpt-4.1',
+  'gpt-4.1-mini',
+  'gpt-4.1-nano',
+  'gpt-4-turbo',
+  'o1',
+  'o1-pro',
+  'o3',
+  'o3-mini',
+  'o3-pro',
+  'o4-mini',
+  // Anthropic (https://platform.claude.com/docs/en/about-claude/model-deprecations)
+  'claude-sonnet-4-20250514',
+  'claude-3-7-sonnet-20250219',
+  'claude-3-5-sonnet-20241022',
+  'claude-3-5-sonnet-20240620',
+  'claude-3-5-haiku-20241022',
+  'claude-3-opus-20240229',
+  'claude-3-sonnet-20240229',
+  'claude-3-haiku-20240307',
+  'claude-opus-4-20250514',
+  'claude-opus-4-1-20250805',
+]);
 
 function formatBytes(bytes: number) {
   if (bytes < 1024) return `${bytes} B`;
@@ -158,10 +190,10 @@ export default function Analyzer({ awards, initialLang }: Props) {
       if (savedProvider && ['gemini', 'openai', 'claude'].includes(savedProvider)) {
         setProvider(savedProvider);
         const def = DEFAULT_MODEL[savedProvider];
-        const nextModel = savedModel || def;
+        const nextModel = savedModel && !DEPRECATED_MODELS.has(savedModel) ? savedModel : def;
         setModel(nextModel);
         const presets = MODEL_PRESETS[savedProvider].map((p) => p.value);
-        setModelPreset(presets.includes(nextModel) ? nextModel : nextModel);
+        setModelPreset(presets.includes(nextModel) ? nextModel : '__custom__');
       }
       if (savedAward && awards.includes(savedAward)) setAwardType(savedAward);
       if (savedLevel && ['A','B','C'].includes(savedLevel)) setEventLevel(savedLevel);
@@ -222,8 +254,13 @@ export default function Analyzer({ awards, initialLang }: Props) {
     setLoading(true);
     try {
       const res = await fetch('/api/analyze', { method: 'POST', body: fd });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error((data as any).error || (data as any).message || t.app.errorGeneric);
+      const raw = await res.text();
+      let data: any = {};
+      try { data = raw ? JSON.parse(raw) : {}; } catch { /* respuesta no-JSON (p. ej. error de plataforma) */ }
+      if (!res.ok) {
+        const msg = data?.error || data?.message || (raw && !raw.trim().startsWith('<') ? raw.slice(0, 200) : '');
+        throw new Error(msg || `${t.app.errorGeneric} (HTTP ${res.status})`);
+      }
       setResult(data as AnalysisResult);
       setTimeout(() => resultsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 100);
     } catch (err: any) {
@@ -274,7 +311,7 @@ export default function Analyzer({ awards, initialLang }: Props) {
   const selectedPreset = MODEL_PRESETS[provider].find((p) => p.value === modelPreset);
 
   const providerHint = provider === 'gemini' ? t.app.providerHint_gemini : provider === 'openai' ? t.app.providerHint_openai : t.app.providerHint_claude;
-  const keyPlaceholder = provider === 'gemini' ? 'AIza...' : provider === 'claude' ? 'sk-ant-...' : 'sk-...';
+  const keyPlaceholder = provider === 'gemini' ? 'AQ.x...' : provider === 'claude' ? 'sk-ant-...' : 'sk-...';
 
   return (
     <div className="min-h-screen bg-paper text-ink dark:bg-[#111213] dark:text-[#ECEAE6]">

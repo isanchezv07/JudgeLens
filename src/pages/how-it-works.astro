@@ -3,9 +3,9 @@ import Layout from '@/layouts/Layout.astro';
 import HowItWorks from '@/components/HowItWorks';
 ---
 <Layout
-  title="Cómo funciona | JudgeLens"
-  description="Mira paso a paso cómo JudgeLens analiza tu portafolio FTC: tu configuración, tu PDF, el envío al proveedor de IA que eliges y el resultado. Tu API key y tu PDF no se guardan."
+  title="Cómo funciona el análisis FTC | JudgeLens"
+  description="Ve cómo JudgeLens analiza tu portafolio FTC: subes tu PDF, eliges IA y recibes feedback. Sin guardar tu API key ni tu PDF."
   lang="es"
 >
-  <HowItWorks client:load />
+  <HowItWorks client:idle />
 </Layout>

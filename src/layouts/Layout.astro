@@ -13,7 +13,7 @@ interface Props {
 
 const {
   title,
-  description = 'Sube tu portafolio FTC, elige el premio y recibe feedback con tu propia IA. Tu API key y tu PDF no se guardan en el servidor.',
+  description = 'Revisa tu portafolio FTC con IA. Sube el PDF, elige premio y recibe feedback claro sin guardar tu API key.',
   image = '/og.png',
   type = 'website',
   noindex = false,
@@ -21,36 +21,80 @@ const {
   structuredData,
 } = Astro.props;
 
-const site = Astro.site ?? new URL(Astro.url.origin);
-const canonical = new URL(Astro.url.pathname, site).toString();
+const site = Astro.site ?? new URL(import.meta.env.PUBLIC_SITE_URL || Astro.url.origin);
+const canonicalPath = Astro.url.pathname.replace(/\/$/, '') || '/';
+const canonical = new URL(canonicalPath, site).toString();
 const imageUrl = new URL(image, site).toString();
 const siteName = 'JudgeLens';
 const locale = lang === 'es' ? 'es_MX' : 'en_US';
 const localeAlt = lang === 'es' ? 'en_US' : 'es_MX';
+const socialLinks = [
+  import.meta.env.PUBLIC_SOCIAL_FACEBOOK,
+  import.meta.env.PUBLIC_SOCIAL_INSTAGRAM,
+  import.meta.env.PUBLIC_SOCIAL_LINKEDIN,
+  import.meta.env.PUBLIC_SOCIAL_X,
+  import.meta.env.PUBLIC_SOCIAL_YOUTUBE,
+].filter((v): v is string => typeof v === 'string' && /^https?:\/\//.test(v));
 
-const defaultStructuredData = [
-  {
-    '@context': 'https://schema.org',
-    '@type': 'WebSite',
-    name: siteName,
-    url: site.toString(),
-    inLanguage: ['es', 'en'],
-    description: 'Herramienta web no oficial para revisar portafolios de FIRST Tech Challenge (FTC) con IA.',
-  },
-  {
-    '@context': 'https://schema.org',
-    '@type': 'SoftwareApplication',
-    name: siteName,
-    applicationCategory: 'EducationalApplication',
-    operatingSystem: 'Web',
-    url: canonical,
-    image: imageUrl,
-    description,
-    offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
-  },
-];
+const organizationId = new URL('/#organization', site).toString();
+const websiteId = new URL('/#website', site).toString();
+const webPageId = `${canonical}#webpage`;
 
-const jsonLd = structuredData ?? (Astro.url.pathname === '/' ? defaultStructuredData : defaultStructuredData[1]);
+const organization = {
+  '@context': 'https://schema.org',
+  '@type': 'Organization',
+  '@id': organizationId,
+  name: siteName,
+  url: site.toString(),
+  logo: {
+    '@type': 'ImageObject',
+    url: new URL('/favicon.svg', site).toString(),
+  },
+  ...(socialLinks.length ? { sameAs: socialLinks } : {}),
+};
+
+const website = {
+  '@context': 'https://schema.org',
+  '@type': 'WebSite',
+  '@id': websiteId,
+  name: siteName,
+  url: site.toString(),
+  inLanguage: ['es', 'en'],
+  description: 'Herramienta web no oficial para revisar portafolios de FIRST Tech Challenge (FTC) con IA.',
+  publisher: { '@id': organizationId },
+};
+
+const webPage = {
+  '@context': 'https://schema.org',
+  '@type': 'WebPage',
+  '@id': webPageId,
+  url: canonical,
+  name: title,
+  description,
+  inLanguage: lang,
+  isPartOf: { '@id': websiteId },
+  about: { '@id': organizationId },
+};
+
+const softwareApp = {
+  '@context': 'https://schema.org',
+  '@type': 'SoftwareApplication',
+  name: siteName,
+  applicationCategory: 'EducationalApplication',
+  operatingSystem: 'Web',
+  url: canonical,
+  image: imageUrl,
+  description,
+  inLanguage: ['es', 'en'],
+  offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+  publisher: { '@id': organizationId },
+};
+
+const defaultStructuredData = canonicalPath === '/'
+  ? [organization, website, webPage, softwareApp]
+  : [organization, webPage];
+
+const jsonLd = structuredData ?? defaultStructuredData;
 ---
 <!doctype html>
 <html lang={lang}>
@@ -69,6 +113,7 @@ const jsonLd = structuredData ?? (Astro.url.pathname === '/' ? defaultStructured
     <link rel="alternate" hreflang="es" href={canonical} />
     <link rel="alternate" hreflang="en" href={canonical} />
     <link rel="alternate" hreflang="x-default" href={canonical} />
+    {socialLinks.map((href) => <link rel="me" href={href} />)}
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="manifest" href="/site.webmanifest" />

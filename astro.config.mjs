@@ -3,7 +3,10 @@ import react from '@astrojs/react';
 import tailwindcss from '@tailwindcss/vite';
 import vercel from '@astrojs/vercel';
 
+const site = process.env.PUBLIC_SITE_URL || process.env.SITE;
+
 export default defineConfig({
+  ...(site ? { site } : {}),
   output: 'server',
   adapter: vercel(),
   integrations: [react()],

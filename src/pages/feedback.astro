@@ -3,9 +3,9 @@ import Layout from '@/layouts/Layout.astro';
 import FeedbackForm from '@/components/FeedbackForm';
 ---
 <Layout
-  title="Feedback | JudgeLens"
-  description="Envía comentarios, ideas o reportes de errores sobre JudgeLens y su análisis de portafolios FTC con IA."
+  title="Enviar feedback | JudgeLens"
+  description="Comparte ideas, errores o sugerencias para mejorar JudgeLens y su análisis de portafolios FTC con IA."
   lang="es"
 >
-  <FeedbackForm client:load />
+  <FeedbackForm client:idle />
 </Layout>

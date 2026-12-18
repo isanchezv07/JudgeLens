@@ -1,11 +1,39 @@
 ---
 import Layout from '@/layouts/Layout.astro';
 import Landing from '@/components/Landing';
+
+const faqStructuredData = {
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  mainEntity: [
+    {
+      '@type': 'Question',
+      name: '¿JudgeLens es oficial de FIRST?',
+      acceptedAnswer: { '@type': 'Answer', text: 'No. JudgeLens es una herramienta independiente y orientativa para equipos FTC. No está afiliada ni respaldada por FIRST.' },
+    },
+    {
+      '@type': 'Question',
+      name: '¿Se guarda mi PDF o mi API key?',
+      acceptedAnswer: { '@type': 'Answer', text: 'No. Tu API key y tu PDF se usan solo para generar la revisión durante la solicitud y no se guardan en el servidor por este flujo.' },
+    },
+    {
+      '@type': 'Question',
+      name: '¿Qué necesito para usarlo?',
+      acceptedAnswer: { '@type': 'Answer', text: 'Necesitas tu portafolio en PDF, elegir el premio y usar tu propia API key de Gemini, OpenAI o Claude.' },
+    },
+    {
+      '@type': 'Question',
+      name: '¿El resultado garantiza un premio?',
+      acceptedAnswer: { '@type': 'Answer', text: 'No. El feedback es una guía para mejorar tu portafolio. La evaluación real depende de los jueces y del contexto de tu evento.' },
+    },
+  ],
+};
 ---
 <Layout
-  title="JudgeLens | Revisión de portafolios FTC con IA"
-  description="Herramienta no oficial para equipos de FIRST Tech Challenge (FTC). Sube tu portafolio en PDF, elige premio y recibe feedback con IA usando tu propia API key. Tu key y tu PDF no se guardan."
+  title="Análisis de portafolios FTC con IA para equipos | JudgeLens"
+  description="Analiza tu portafolio FTC con IA: sube tu PDF, elige premio y recibe feedback claro sin guardar tu API key."
   lang="es"
+  structuredData={faqStructuredData}
 >
-  <Landing client:load />
+  <Landing client:idle />
 </Layout>

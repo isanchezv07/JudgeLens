@@ -13,7 +13,7 @@ export default function LanguageToggle({ lang, onChange }: { lang: Lang; onChang
           key={l}
           type="button"
           onClick={() => set(l)}
-          className={`px-2.5 py-1.5 rounded-lg transition ${lang === l ? 'bg-ink text-paper' : 'text-muted hover:text-ink'}`}
+          className={`min-h-[36px] min-w-[40px] px-2.5 py-2 rounded-lg transition ${lang === l ? 'bg-ink text-paper' : 'text-muted hover:text-ink'}`}
           aria-pressed={lang === l}
         >
           {l.toUpperCase()}
