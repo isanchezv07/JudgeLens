@@ -1,5 +1,7 @@
 ---
 import '../styles/global.css';
+import Analytics from '@vercel/analytics/astro'
+import SpeedInsights from "@vercel/speed-insights/astro"
 
 interface Props {
   title: string;
@@ -153,6 +155,8 @@ const jsonLd = structuredData ?? defaultStructuredData;
       })();
     </script>
   </head>
+  <Analytics/>
+  <SpeedInsights/>
   <body class="min-h-screen bg-paper text-ink antialiased dark:bg-[#111213] dark:text-[#ECEAE6]">
     <!--
       ¿Buscando los prompts o las skills?
