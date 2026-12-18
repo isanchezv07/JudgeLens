@@ -4,20 +4,99 @@ import '../styles/global.css';
 interface Props {
   title: string;
   description?: string;
+  image?: string;
+  type?: 'website' | 'article';
+  noindex?: boolean;
+  lang?: 'es' | 'en';
+  structuredData?: Record<string, unknown> | Array<Record<string, unknown>>;
 }
-const { title, description = 'Sube tu portafolio FTC, elige el premio y recibe feedback con tu propia IA. Tu API key y tu PDF no se guardan en el servidor.' } = Astro.props;
+
+const {
+  title,
+  description = 'Sube tu portafolio FTC, elige el premio y recibe feedback con tu propia IA. Tu API key y tu PDF no se guardan en el servidor.',
+  image = '/og.png',
+  type = 'website',
+  noindex = false,
+  lang = 'es',
+  structuredData,
+} = Astro.props;
+
+const site = Astro.site ?? new URL(Astro.url.origin);
+const canonical = new URL(Astro.url.pathname, site).toString();
+const imageUrl = new URL(image, site).toString();
+const siteName = 'JudgeLens';
+const locale = lang === 'es' ? 'es_MX' : 'en_US';
+const localeAlt = lang === 'es' ? 'en_US' : 'es_MX';
+
+const defaultStructuredData = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'WebSite',
+    name: siteName,
+    url: site.toString(),
+    inLanguage: ['es', 'en'],
+    description: 'Herramienta web no oficial para revisar portafolios de FIRST Tech Challenge (FTC) con IA.',
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'SoftwareApplication',
+    name: siteName,
+    applicationCategory: 'EducationalApplication',
+    operatingSystem: 'Web',
+    url: canonical,
+    image: imageUrl,
+    description,
+    offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+  },
+];
+
+const jsonLd = structuredData ?? (Astro.url.pathname === '/' ? defaultStructuredData : defaultStructuredData[1]);
 ---
 <!doctype html>
-<html lang="es">
+<html lang={lang}>
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="description" content={description} />
+    <meta name="robots" content={noindex ? 'noindex, nofollow' : 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1'} />
+    <meta name="googlebot" content={noindex ? 'noindex, nofollow' : 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1'} />
+    <meta name="theme-color" content="#1F6A4A" />
+    <meta name="application-name" content={siteName} />
+    <meta name="apple-mobile-web-app-title" content={siteName} />
+    <meta name="author" content="JudgeLens" />
+    <meta name="keywords" content="FTC, FIRST Tech Challenge, portafolio FTC, portfolio FTC, engineering portfolio, jueces FTC, premios FTC, Inspire Award, Control Award, Innovate Award, revisión portafolio, feedback IA, JudgeLens" />
+    <link rel="canonical" href={canonical} />
+    <link rel="alternate" hreflang="es" href={canonical} />
+    <link rel="alternate" hreflang="en" href={canonical} />
+    <link rel="alternate" hreflang="x-default" href={canonical} />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
+
+    <meta property="og:site_name" content={siteName} />
+    <meta property="og:type" content={type} />
+    <meta property="og:locale" content={locale} />
+    <meta property="og:locale:alternate" content={localeAlt} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={imageUrl} />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="JudgeLens - Revisión de portafolios FTC con IA" />
+
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={imageUrl} />
+    <meta name="twitter:image:alt" content="JudgeLens - Revisión de portafolios FTC con IA" />
+
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet" />
     <title>{title}</title>
+    <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
     <script is:inline>
       (() => {
         try {

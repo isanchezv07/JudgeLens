@@ -1,0 +1,19 @@
+{
+  "name": "JudgeLens",
+  "short_name": "JudgeLens",
+  "description": "Herramienta no oficial para revisar portafolios de FIRST Tech Challenge (FTC) con IA.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#F7F6F3",
+  "theme_color": "#1F6A4A",
+  "lang": "es",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

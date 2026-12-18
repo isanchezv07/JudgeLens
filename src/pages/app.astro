@@ -3,6 +3,10 @@ import Layout from '@/layouts/Layout.astro';
 import Analyzer from '@/components/Analyzer';
 import { AWARDS } from '@/server/promptMap';
 ---
-<Layout title="JudgeLens | Prueba la revisión de portafolio">
+<Layout
+  title="Analizar portafolio FTC | JudgeLens"
+  description="Sube tu portafolio FTC en PDF, elige premio y nivel de evento, conecta tu API key (Gemini, OpenAI o Claude) y recibe feedback orientativo con IA. Sin guardar tu key ni tu PDF."
+  lang="es"
+>
   <Analyzer client:load awards={AWARDS} initialLang="es" />
 </Layout>
