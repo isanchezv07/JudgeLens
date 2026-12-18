@@ -8,6 +8,24 @@ const MAX_BYTES = 4 * 1024 * 1024;
 
 export const POST: APIRoute = async ({ request }) => {
   try {
+    // Validación CSRF manual basada en el host real de la petición. Astro.site no
+    // siempre coincide en Vercel (dominio personalizado, preview, etc.).
+    const origin = request.headers.get('origin');
+    if (origin) {
+      let sameOrigin = false;
+      try {
+        const originHost = new URL(origin).host.toLowerCase();
+        const requestHost = (request.headers.get('x-forwarded-host') || request.headers.get('host') || '')
+          .split(',')[0]
+          .trim()
+          .toLowerCase();
+        sameOrigin = originHost === requestHost;
+      } catch {}
+      if (!sameOrigin) {
+        return new Response(JSON.stringify({ error: 'Solicitud rechazada: origen no válido.' }), { status: 403 });
+      }
+    }
+
     const contentType = request.headers.get('content-type') || '';
     if (!contentType.includes('multipart/form-data')) {
       return new Response(JSON.stringify({ error: 'Se esperaba multipart/form-data.' }), { status: 400 });
