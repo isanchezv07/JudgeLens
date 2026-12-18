@@ -47,7 +47,9 @@ export default function Landing() {
             </div>
           </div>
           <div className="flex items-center gap-2">
+            <a href="/how-it-works" className="hidden md:inline-flex items-center rounded-xl px-3 py-2 text-[13px] font-medium text-muted hover:text-ink transition">{(t.nav as any).howItWorks || 'How it works'}</a>
             <a href="/app" className="hidden sm:inline-flex items-center rounded-xl px-3 py-2 text-[13px] font-medium text-muted hover:text-ink transition">{t.nav.try}</a>
+            <a href="/terms" className="hidden lg:inline-flex items-center rounded-xl px-3 py-2 text-[13px] font-medium text-muted hover:text-ink transition">{(t.nav as any).terms || 'Terms'}</a>
             <a href="/feedback" className="inline-flex items-center rounded-xl px-3 py-2 text-[13px] font-medium text-muted hover:text-ink transition">{(t.nav as any).feedback || 'Feedback'}</a>
             <LanguageToggle lang={lang} onChange={setLang} />
             <button type="button" onClick={toggleTheme} className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-line-strong bg-white text-muted transition hover:text-ink hover:border-stone-400" aria-label="Toggle theme" title="Theme">
@@ -89,8 +91,16 @@ export default function Landing() {
 
         {/* How it works */}
         <section className="border-t border-line py-14 sm:py-16">
-          <p className="font-mono text-[10px] tracking-[0.16em] text-muted uppercase mb-3">{t.landing.howEyebrow}</p>
-          <h2 className="text-[28px] sm:text-[36px] font-semibold tracking-[-0.02em] text-ink mb-10">{t.landing.howTitle}</h2>
+          <div className="flex items-end justify-between gap-4 mb-10 flex-wrap">
+            <div>
+              <p className="font-mono text-[10px] tracking-[0.16em] text-muted uppercase mb-3">{t.landing.howEyebrow}</p>
+              <h2 className="text-[28px] sm:text-[36px] font-semibold tracking-[-0.02em] text-ink">{t.landing.howTitle}</h2>
+            </div>
+            <a href="/how-it-works" className="inline-flex items-center gap-2 text-[13px] font-medium text-accent hover:text-[#18543B] transition">
+              {(t.nav as any).howItWorks || 'How it works'}
+              <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+            </a>
+          </div>
           <div className="grid gap-4 md:grid-cols-3">
             {steps.map((s) => (
               <div key={s.n} className="rounded-2xl border border-line bg-white p-6 shadow-[0_1px_2px_rgba(0,0,0,0.04)]">

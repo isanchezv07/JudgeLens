@@ -134,6 +134,8 @@ export default function Analyzer({ awards, initialLang }: Props) {
   const [error, setError] = useState('');
   const [result, setResult] = useState<AnalysisResult | null>(null);
   const [showConfirm, setShowConfirm] = useState(false);
+  const [acceptedTerms, setAcceptedTerms] = useState(false);
+  const [termsError, setTermsError] = useState('');
   const [pendingSubmit, setPendingSubmit] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const resultsRef = useRef<HTMLDivElement>(null);
@@ -243,8 +245,11 @@ export default function Analyzer({ awards, initialLang }: Props) {
 
   async function confirmAndAnalyze() {
     if (!pendingSubmit || loading) return;
+    if (!acceptedTerms) { setTermsError((t.app as any).confirmTermsRequired); return; }
     setShowConfirm(false);
     setPendingSubmit(false);
+    setAcceptedTerms(false);
+    setTermsError('');
     await runAnalysis();
   }
 
@@ -252,6 +257,8 @@ export default function Analyzer({ awards, initialLang }: Props) {
     if (loading) return;
     setShowConfirm(false);
     setPendingSubmit(false);
+    setAcceptedTerms(false);
+    setTermsError('');
   }
 
   const critical = [...(result?.critical_missing || []), ...(result?.rule_violations || [])];
@@ -281,6 +288,31 @@ export default function Analyzer({ awards, initialLang }: Props) {
               </div>
               <h2 className="text-[20px] font-semibold tracking-[-0.01em] text-ink">{(t.app as any).confirmTitle}</h2>
               <p className="mt-3 text-[14px] leading-7 text-muted">{(t.app as any).confirmBody}</p>
+
+              <div className="mt-4 flex gap-3 rounded-xl border border-amber-200/70 bg-amber-50/50 p-3.5 dark:border-[#5A4A24]/70 dark:bg-[#2A2416]/40">
+                <svg className="mt-[2px] h-4 w-4 flex-shrink-0 text-amber-700 dark:text-[#E6C97A]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="M12 8v5"/><path d="M12 16h.01"/><path d="M10.3 4.5h3.4L22 19a1 1 0 0 1-.9 1.5H2.9A1 1 0 0 1 2 19l8.3-14.5Z"/></svg>
+                <div>
+                  <p className="text-[13px] font-semibold text-ink">{(t.app as any).confirmCostTitle}</p>
+                  <p className="mt-1 text-[13px] leading-6 text-muted">{(t.app as any).confirmCostBody}</p>
+                </div>
+              </div>
+
+              <label className={`mt-5 flex cursor-pointer items-start gap-3 rounded-xl border px-4 py-3.5 transition ${termsError ? 'border-red-200 bg-red-50/40 dark:bg-[#2A1717]' : acceptedTerms ? 'border-accent bg-accent-soft' : 'border-line-strong bg-white dark:bg-transparent'}`}>
+                <input
+                  type="checkbox"
+                  checked={acceptedTerms}
+                  onChange={(e) => { setAcceptedTerms(e.target.checked); if (e.target.checked) setTermsError(''); }}
+                  className="mt-[2px] h-4 w-4 flex-shrink-0 cursor-pointer accent-[#1F6A4A]"
+                  aria-label={(t.app as any).confirmTerms}
+                />
+                <span className="text-[13px] leading-6 text-ink">
+                  {(t.app as any).confirmTerms}{' '}
+                  <a href="/terms" target="_blank" rel="noopener noreferrer" className="font-medium text-accent underline underline-offset-2 hover:text-[#18543B]" onClick={(e) => e.stopPropagation()}>
+                    {(t.app as any).confirmTermsLink}
+                  </a>
+                </span>
+              </label>
+              {termsError && <p className="mt-2 text-[12px] text-red-700 dark:text-red-300" role="alert">{termsError}</p>}
               <p className="mt-3 text-[12px] leading-6 text-muted/80">{lang === 'es' ? 'Debes aceptar para continuar con el análisis.' : 'You must accept to continue with the analysis.'}</p>
               <div className="mt-6 flex flex-col-reverse sm:flex-row sm:justify-end gap-3">
                 <button type="button" onClick={cancelConfirm} className="inline-flex items-center justify-center rounded-xl border border-line-strong bg-white dark:bg-transparent px-5 py-3 text-[14px] font-medium text-ink hover:border-stone-400 transition">
@@ -306,6 +338,8 @@ export default function Analyzer({ awards, initialLang }: Props) {
           </div>
           <div className="flex items-center gap-2">
             <a href="/" className="hidden sm:inline-flex items-center rounded-xl px-3 py-2 text-[13px] font-medium text-muted hover:text-ink transition">{t.nav.home}</a>
+            <a href="/how-it-works" className="hidden md:inline-flex items-center rounded-xl px-3 py-2 text-[13px] font-medium text-muted hover:text-ink transition">{(t.nav as any).howItWorks || 'How it works'}</a>
+            <a href="/terms" className="hidden lg:inline-flex items-center rounded-xl px-3 py-2 text-[13px] font-medium text-muted hover:text-ink transition">{(t.nav as any).terms || 'Terms'}</a>
             <a href="/feedback" className="inline-flex items-center rounded-xl px-3 py-2 text-[13px] font-medium text-muted hover:text-ink transition">{(t.nav as any).feedback || 'Feedback'}</a>
             <LanguageToggle lang={lang} onChange={setLang} />
             <button

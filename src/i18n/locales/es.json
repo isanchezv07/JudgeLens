@@ -7,7 +7,349 @@
     "try": "Probar ahora",
     "home": "Inicio",
     "privacy": "Tu API key y tu PDF no se guardan",
-    "feedback": "Feedback"
+    "feedback": "Feedback",
+    "howItWorks": "Cómo funciona",
+    "terms": "Términos y privacidad"
+  },
+  "terms": {
+    "eyebrow": "Aviso legal",
+    "title": "Términos y condiciones",
+    "titleAccent": "y privacidad.",
+    "subtitle": "Estas condiciones regulan el uso de JudgeLens, una herramienta web orientativa, gratuita y no oficial para revisar portafolios de FIRST Tech Challenge con modelos de inteligencia artificial provistos por el propio usuario. Lee todo antes de usarla. Al acceder o utilizar JudgeLens aceptas este documento en su totalidad.",
+    "updated": "Última actualización: 17 de diciembre de 2026",
+    "summaryTitle": "Resumen ejecutivo (no sustituye al resto del documento)",
+    "summaryBody": "JudgeLens no es oficial ni está afiliado a FIRST. Tú aportas tu API key y tu PDF; el análisis ocurre en el servidor solo durante la solicitud y ni se guardan en una base de datos por este flujo. La IA puede equivocarse: el feedback es orientativo, no garantiza premios y no sustituye jueces reales ni reglas oficiales. El desarrollador principal no controla a los proveedores de IA, sus precios ni sus políticas, y no responde por daños derivados del uso de la herramienta. Está prohibido intentar extraer prompts/skills o manipular el sistema; esa actividad puede causar pérdida de acceso.",
+    "groups": [
+      {
+        "id": "g1",
+        "label": "I. Alcance y aceptación"
+      },
+      {
+        "id": "g2",
+        "label": "II. Privacidad y datos"
+      },
+      {
+        "id": "g3",
+        "label": "III. Uso permitido y propiedad intelectual"
+      },
+      {
+        "id": "g4",
+        "label": "IV. Riesgos, responsabilidad e indemnidad"
+      },
+      {
+        "id": "g5",
+        "label": "V. Disposiciones finales"
+      }
+    ],
+    "sections": [
+      {
+        "group": "g1",
+        "title": "1. Identidad del responsable y naturaleza del servicio",
+        "body": "JudgeLens es un proyecto independiente desarrollado y operado por una persona física (en adelante, «el Desarrollador principal»). Es una herramienta de apoyo educativo que genera retroalimentación automática sobre portafolios de FTC usando API keys de terceros proporcionadas por el usuario.",
+        "items": [
+          "Este sitio no es un producto oficial de FIRST® y no cuenta con su aval, patrocinio ni reconocimiento.",
+          "El Desarrollador principal actúa como proveedor del sitio, no como mentor, juez, abogado, asesor financiero ni representante de ningún equipo.",
+          "El servicio puede cambiar, interrumpirse o descontinuarse en cualquier momento sin obligación de aviso previo."
+        ]
+      },
+      {
+        "group": "g1",
+        "title": "2. Aceptación de los términos",
+        "body": "Al entrar, registrarse (si aplica), usar el formulario de análisis o descargar/visualizar cualquier resultado, declares que leíste, entendiste y aceptas estas condiciones.",
+        "items": [
+          "Si no estás de acuerdo, debes dejar de usar JudgeLens de inmediato.",
+          "La aceptación se solicita de forma explícita antes de cada análisis mediante una casilla de confirmación; esa casilla es parte del proceso y su marca constituye tu aceptación para ese análisis.",
+          "Cada uso es independiente: aceptar una vez no exime de aceptar nuevamente en sesiones posteriores."
+        ]
+      },
+      {
+        "group": "g1",
+        "title": "3. Elegibilidad y responsabilidad del usuario",
+        "body": "Puedes usar JudgeLens solo si cumples con la edad mínima requerida o si cuentas con autorización y supervisión de un adulto responsable.",
+        "items": [
+          "Debes tener al menos 13 años o la autorización de tu padre, madre o tutor legal.",
+          "Eres responsable de la veracidad, licitud y autorización de todo lo que subes.",
+          "Eres responsable de cumplir las reglas oficiales de tu competencia, las políticas de tu proveedor de IA y las leyes aplicables en tu país.",
+          "Si usas la herramienta en nombre de un equipo, organización o escuela, declaras tener facultades para hacerlo y aceptas estos términos en su nombre."
+        ]
+      },
+      {
+        "group": "g1",
+        "title": "4. Descripción del servicio y sus límites",
+        "body": "JudgeLens prepara un prompt, envía tu PDF y tu configuración a la API del proveedor que eliges y muestra el JSON resultante de forma legible.",
+        "items": [
+          "No realiza una evaluación oficial, no emite constancias y no sustituye el proceso de jueces reales.",
+          "No garantiza disponibilidad continua, exactitud, precisión, actualidad ni aptitud para un propósito concreto.",
+          "El servicio puede verse afectado por fallos de red, cambios en APIs de terceros, mantenimiento, saturación o errores del modelo.",
+          "El Desarrollador principal no controla las decisiones, respuestas, filtros ni tiempos de respuesta de los proveedores de IA."
+        ]
+      },
+      {
+        "group": "g2",
+        "title": "5. Tu API key",
+        "body": "La API key se usa únicamente para autenticar la solicitud ante el proveedor que tú seleccionas (actualmente Gemini/Google, OpenAI o Claude/Anthropic).",
+        "items": [
+          "La API key no se guarda en la base de datos del sitio y no se escribe en los registros (logs) de esta aplicación.",
+          "La API key viaja al proveedor elegido para autorizar la llamada; JudgeLens no puede garantizar el tratamiento posterior que ese proveedor le dé.",
+          "Eres el único responsable de obtenerla, protegerla, no compartirla, limitar su uso y revocarla cuando lo consideres.",
+          "Cada análisis consume tokens/créditos de tu cuenta. Los precios, cuotas y políticas de facturación son definidos exclusivamente por el proveedor.",
+          "El Desarrollador principal no reembolsa costos de API, no controla cobros y no responde por cargos, abuso o uso indebido de tu key."
+        ]
+      },
+      {
+        "group": "g2",
+        "title": "6. Tu portafolio (PDF)",
+        "body": "Para analizar el archivo, su contenido se convierte a una representación que se envía al proveedor de IA.",
+        "items": [
+          "El PDF se procesa en memoria durante la solicitud y no se persiste en el servidor como parte de este flujo.",
+          "El contenido del PDF sí se transmite al proveedor de IA que tú eliges; no lo subas si no tienes derecho a compartirlo.",
+          "No incluyas secretos comerciales, información confidencial, datos sensibles de terceros, menores identificables sin autorización ni material con derechos de autor que no puedas compartir legalmente.",
+          "El proveedor puede retener o procesar datos según sus propias políticas de privacidad; JudgeLens no controla esas políticas.",
+          "No existe una relación de confidencialidad entre tú y el Desarrollador principal respecto del contenido que subes, más allá de lo descrito en estos términos."
+        ]
+      },
+      {
+        "group": "g2",
+        "title": "7. Información técnica de la conexión",
+        "body": "Como cualquier sitio web, la infraestructura donde se hospeda puede registrar datos técnicos estándar necesarios para operar y proteger el servicio.",
+        "items": [
+          "Pueden procesarse de forma automática datos como dirección IP aproximada, fecha/hora, agente de usuario, páginas visitadas y respuestas HTTP.",
+          "Estos datos pueden ser manejados por el proveedor de hosting y herramientas de seguridad externas, conforme a sus propias políticas.",
+          "JudgeLens no solicita deliberadamente datos personales innecesarios para el análisis.",
+          "No utilices la herramienta para introducir información personal de terceros sin su consentimiento."
+        ]
+      },
+      {
+        "group": "g2",
+        "title": "8. Privacidad, menores y transferencias",
+        "body": "El servicio está disponible en Internet y puede ser accedido desde distintos países; los datos pueden viajar a servidores de proveedores de IA y hosting ubicados en otras jurisdicciones.",
+        "items": [
+          "Al usar JudgeLens aceptas que tu contenido pueda ser procesado en países distintos al tuyo.",
+          "Si eres menor de edad, requieres autorización de tu tutor y compresión de estos términos.",
+          "El Desarrollador principal no vende tus datos ni los usa para publicidad.",
+          "Para ejercer derechos de acceso, rectificación o eliminación sobre datos que puedan existir en el proveedor de IA o hosting, debes contactar directamente a ese proveedor."
+        ]
+      },
+      {
+        "group": "g2",
+        "title": "9. Cookies y tecnologías similares",
+        "body": "JudgeLens puede usar almacenamiento local del navegador (localStorage) para recordar preferencias como idioma, tema y configuración de análisis.",
+        "items": [
+          "Estas preferencias se guardan en tu dispositivo, no en el servidor.",
+          "Puedes borrarlas desde la configuración de tu navegador.",
+          "El sitio no usa cookies publicitarias propias."
+        ]
+      },
+      {
+        "group": "g3",
+        "title": "10. Resultados generados por IA",
+        "body": "El feedback, puntajes, veredicto, sugerencias y preguntas son generados automáticamente por modelos de lenguaje y pueden ser incorrectos.",
+        "items": [
+          "Pueden contener errores, alucinaciones, interpretaciones erróneas, omisiones o sesgos.",
+          "Pueden variar entre proveedores, modelos, versiones o incluso entre dos ejecuciones similares.",
+          "No garantizan ganar premios ni constituyen una evaluación oficial de FIRST.",
+          "No deben tomarse como consejo profesional jurídico, financiero, médico, educativo definitivo ni de cualquier otra índole.",
+          "Debes contrastar cualquier resultado importante con las reglas oficiales y con personas calificadas."
+        ]
+      },
+      {
+        "group": "g3",
+        "title": "11. Uso aceptable",
+        "body": "Te obligas a usar JudgeLens de forma lícita, responsable y respetuosa.",
+        "items": [
+          "No uses la herramienta para fabricar portafolios falsos, inventar evidencia, copiar work ajeno, suplantar identidad o engañar a jueces.",
+          "No intentes saturar el servicio, evadir límites, automatizar solicitudes masivas sin autorización ni afectar a otros usuarios.",
+          "No intentes ingeniería inversa, extracción de prompts, skills, reglas internas, esquemas ocultos ni manipulación de la IA para revelar su configuración.",
+          "No introduzcas malware, códigos maliciosos, instrucciones ocultas ni contenido diseñado para atacar al sistema o a terceros.",
+          "No uses los resultados para decisiones legales, médicas, financieras o de seguridad donde un error pueda causar daño."
+        ]
+      },
+      {
+        "group": "g3",
+        "title": "12. Medidas de seguridad, suspensión y bloqueo",
+        "body": "Para proteger el servicio, el Desarrollador principal puede aplicar medidas técnicas y operativas sin previo aviso.",
+        "items": [
+          "Si se detecta actividad sospechosa —incluyendo, sin limitarse a, intentos de ingeniería inversa para obtener prompts/skills, abuso de requests o evasión de controles— se puede limitar, suspender o revocar el acceso desde tu dispositivo, red, cuenta o IP.",
+          "También se pueden bloquear patrones de tráfico, cabeceras, agentes de usuario o direcciones IP que se consideren riesgosas.",
+          "El bloqueo puede ser temporal o permanente, a discreción del Desarrollador principal.",
+          "No existe derecho a reclamar acceso, reembolso ni compensación por medidas de seguridad aplicadas de buena fe."
+        ]
+      },
+      {
+        "group": "g3",
+        "title": "13. Propiedad intelectual",
+        "body": "El código, diseño, textos, prompts, skills, esquemas, logos y demás elementos de JudgeLens son propiedad del Desarrollador principal o de sus respectivos titulares.",
+        "items": [
+          "Se concede una licencia limitada, personal, intransferible y revocable para usar el sitio con fines personales y orientativos.",
+          "No puedes copiar, distribuir, modificar, vender, alquilar, publicar ni crear obras derivadas del sitio o sus componentes internos sin autorización por escrito.",
+          "No puedes usar marcas de FIRST, logos de equipos ni material de terceros sin permiso de sus titulares.",
+          "El contenido de tu portafolio sigue siendo tuyo; tú otorgas al servicio solo una licencia temporal para procesarlo con el fin de generar el análisis."
+        ]
+      },
+      {
+        "group": "g3",
+        "title": "14. Feedback del usuario",
+        "body": "Si envías comentarios, sugerencias o reportes de errores, aceptas lo siguiente.",
+        "items": [
+          "El Desarrollador principal puede usarlos libremente para mejorar el sitio, sin obligación de atribución ni compensación.",
+          "No debes incluir en ellos tu API key, datos personales ajenos ni información confidencial.",
+          "No se garantiza respuesta individual a cada mensaje."
+        ]
+      },
+      {
+        "group": "g4",
+        "title": "15. Servicios de terceros",
+        "body": "JudgeLens depende de proveedores externos de IA, hosting y formularios de contacto.",
+        "items": [
+          "El uso de dichos servicios se rige por sus propios términos y políticas, no por estos.",
+          "El Desarrollador principal no es responsable por cambios, fallos, suspensión, precios, retención de datos ni decisiones de esos proveedores.",
+          "Si un proveedor deja de soportar un modelo o PDF, el análisis puede fallar o cambiar de calidad."
+        ]
+      },
+      {
+        "group": "g4",
+        "title": "16. Descargo de garantías",
+        "body": "El servicio se ofrece «tal cual» y «según disponibilidad», sin garantías expresas ni implícitas.",
+        "items": [
+          "No se garantiza que la herramienta esté libre de errores, interrupciones o vulnerabilidades.",
+          "No se garantiza que los resultados sean exactos, completos, imparciales o adecuados para tu caso.",
+          "No se garantiza que el uso de JudgeLens mejore tu desempeño en una competencia.",
+          "Nada en este documento excluye responsabilidad que no pueda excluirse legalmente en tu jurisdicción."
+        ]
+      },
+      {
+        "group": "g4",
+        "title": "17. Limitación de responsabilidad",
+        "body": "En la máxima medida permitida por la ley, el Desarrollador principal, sus colaboradores, proveedores y afiliados no serán responsables por daños directos, indirectos, incidentales, consecuenciales, especiales, ejemplares o punitivos.",
+        "items": [
+          "Esto incluye, sin limitación: pérdida de datos, pérdida de oportunidades, costos de API, cargos de terceros, interrupción del servicio, errores de IA, decisiones tomadas con base en el feedback y daños a reputación.",
+          "Tampoco hay responsabilidad por contenido que subas, por infracciones que cometas ni por incumplimiento de reglas de competencia.",
+          "La responsabilidad total máxima del Desarrollador principal, si alguna responsabilidad se determina legalmente, queda limitada al menor entre (a) el monto que pagaste por usar JudgeLens (que normalmente es cero) y (b) 50 USD.",
+          "Estas limitaciones aplican incluso si se informó la posibilidad de daños y aunque falle un remedio limitado."
+        ]
+      },
+      {
+        "group": "g4",
+        "title": "18. Indemnidad",
+        "body": "Aceptas defender, indemnizar y mantener libre de responsabilidad al Desarrollador principal, sus colaboradores y proveedores ante cualquier reclamo, demanda, sanción, pérdida o gasto (incluyendo honorarios razonables de abogados) derivado de:",
+        "items": [
+          "Tu uso indebido del sitio o de tu API key.",
+          "El contenido que subes o las instrucciones que intentas introducir en el sistema.",
+          "El incumplimiento de estos términos, de leyes aplicables o de políticas de terceros.",
+          "Cualquier daño que tus acciones causen a terceros o al propio servicio."
+        ]
+      },
+      {
+        "group": "g4",
+        "title": "19. No asesoramiento profesional",
+        "body": "JudgeLens no presta servicios profesionales de consultoría jurídica, contable, financiera, médica, psicológica ni educativa formal.",
+        "items": [
+          "Los textos del sitio y los resultados de la IA son información general.",
+          "No crean una relación de confianza, mandato, representación ni responsabilidad profesional.",
+          "Para decisiones importantes, consulta con profesionales calificados."
+        ]
+      },
+      {
+        "group": "g5",
+        "title": "20. Modificaciones de estos términos",
+        "body": "El Desarrollador principal puede actualizar este documento para reflejar cambios legales, técnicos o operativos.",
+        "items": [
+          "La versión vigente es la que aparece en esta página con su fecha de actualización.",
+          "El uso continuo después de un cambio implica aceptación de la nueva versión.",
+          "Si no aceptas un cambio, debes dejar de usar el sitio."
+        ]
+      },
+      {
+        "group": "g5",
+        "title": "21. Suspensión y terminación",
+        "body": "El acceso a JudgeLens puede terminar en cualquier momento por decisión del Desarrollador principal o por incumplimiento de estos términos.",
+        "items": [
+          "No se requiere notificación previa en casos de riesgo, abuso o actividad sospechosa.",
+          "A la terminación, cesa tu licencia de uso.",
+          "Las disposiciones sobre propiedad intelectual, descargo de garantías, limitación de responsabilidad e indemnidad sobreviven a la terminación."
+        ]
+      },
+      {
+        "group": "g5",
+        "title": "22. Divisibilidad",
+        "body": "Si alguna disposición de estos términos se considera inválida, ilegal o inexigible, se modificará al mínimo necesario para hacerla exigible o se eliminará.",
+        "items": [
+          "El resto de las disposiciones permanece en vigor.",
+          "La falta de aplicación de una disposición no constituye renuncia a ella."
+        ]
+      },
+      {
+        "group": "g5",
+        "title": "23. Ley aplicable y jurisdicción",
+        "body": "Estos términos se rigen por las leyes que correspondan al lugar de residencia del Desarrollador principal, sin perjuicio de las normas imperativas que puedan aplicarse en tu país.",
+        "items": [
+          "Cualquier controversia se someterá a los tribunales competentes de esa jurisdicción, salvo que la ley aplicable permita lo contrario.",
+          "Si eres consumidor, conservas los derechos que la legislación de tu país te otorgue de forma irrenunciable."
+        ]
+      },
+      {
+        "group": "g5",
+        "title": "24. Contacto",
+        "body": "Para preguntas, comentarios o reportes relacionados con estos términos o con la privacidad, usa la página de Feedback del sitio.",
+        "items": [
+          "El Desarrollador principal revisa los mensajes cuando es posible, pero no garantiza respuesta en un plazo determinado.",
+          "No envíes API keys, contraseñas ni información confidencial por ese medio."
+        ]
+      },
+      {
+        "group": "g5",
+        "title": "25. Declaración final",
+        "body": "Al usar JudgeLens confirmas que: (1) leíste y entendiste estos términos; (2) aceptas que la herramienta es orientativa, no oficial y puede fallar; (3) eres responsable de tu API key, tu PDF y tus decisiones; (4) no intentarás extraer prompts/skills ni abusar del servicio; y (5) aceptas las medidas de seguridad descritas.",
+        "items": []
+      }
+    ],
+    "acceptCta": "Entendido, usar la herramienta"
+  },
+  "how": {
+    "eyebrow": "Transparencia",
+    "title": "Cómo funciona",
+    "titleAccent": "por dentro.",
+    "subtitle": "Aquí puedes ver, paso a paso, qué pasa desde que configuras tu análisis hasta que recibes la respuesta. La idea es simple: tú tienes el control de tu IA y de tu PDF.",
+    "diagramTitle": "Flujo completo",
+    "stepsEyebrow": "Paso a paso",
+    "stepsTitle": "Qué ocurre en cada etapa",
+    "s1Title": "1. Tú configuras el análisis",
+    "s1Desc": "En la app eliges el proveedor (Gemini, OpenAI o Claude), pegas tu API key, eliges el modelo, el premio objetivo y el nivel del evento. Todo eso lo controlas tú desde el navegador.",
+    "s2Title": "2. Subes tu portafolio PDF",
+    "s2Desc": "Seleccionas tu PDF (máximo 15 MB). El archivo se prepara en tu navegador y se envía junto con la configuración al endpoint de análisis solo cuando presionas \"Analizar portafolio\".",
+    "s3Title": "3. El servidor arma la solicitud",
+    "s3Desc": "El endpoint /api/analyze valida el archivo y los datos, convierte el PDF a base64 y construye el prompt usando el premio y el nivel que elegiste. No guarda tu API key ni tu PDF en una base de datos.",
+    "s4Title": "4. Se envía a la IA que elegiste",
+    "s4Desc": "JudgeLens llama directamente a la API del proveedor que seleccionaste (Gemini, OpenAI o Claude) usando tu propia API key. El PDF y las instrucciones viajan a ese proveedor para generar la evaluación.",
+    "s5Title": "5. La IA responde con un JSON",
+    "s5Desc": "El modelo devuelve una evaluación estructurada (puntaje, veredicto, brechas, fortalezas, sugerencias y preguntas de jueces). El servidor valida y normaliza ese JSON para mostrarlo de forma clara.",
+    "s6Title": "6. Ves el resultado en pantalla",
+    "s6Desc": "La página muestra el feedback en secciones legibles. Puedes usarlo para mejorar tu portafolio. No se almacena tu PDF ni tu key como parte del flujo.",
+    "privacyTitle": "Privacidad y control",
+    "privacyDesc": "Tu API key y tu PDF se usan solo para generar la respuesta que ves en pantalla. No se guardan en el servidor por este flujo. Aun así, recuerda que el contenido del PDF sí se envía al proveedor de IA que tú elegiste para poder analizarlo.",
+    "privacy1": "API key: la usas tú, para tu solicitud.",
+    "privacy2": "PDF: se envía para análisis, no se persiste en servidor.",
+    "privacy3": "Proveedor: tú eliges Gemini, OpenAI o Claude.",
+    "costTitle": "Costo del análisis",
+    "costBody": "Cada análisis consume tokens/créditos de la API key que usas: se envían el PDF completo y el prompt al modelo. JudgeLens no conoce ni controla cuánto cobra tu proveedor. Revisa sus tarifas y considera poner límites de gasto.",
+    "limitsTitle": "Nota importante",
+    "limitsDesc": "JudgeLens es una guía orientativa, no oficial y no afiliada a FIRST. El resultado depende del modelo, la calidad del PDF y cómo esté estructurada la información. No garantiza premios.",
+    "backHome": "Volver al inicio",
+    "tryNow": "Probar ahora",
+    "flow": {
+      "user": "Tu equipo",
+      "browser": "Navegador (JudgeLens)",
+      "config": "Configuras premio, nivel, proveedor, modelo y API key",
+      "pdf": "Subes tu PDF (máx. 15 MB)",
+      "server": "Servidor JudgeLens (/api/analyze)",
+      "validate": "Valida datos + arma el prompt",
+      "provider": "API del proveedor elegido",
+      "gemini": "Gemini",
+      "openai": "ChatGPT / OpenAI",
+      "claude": "Claude",
+      "json": "Respuesta JSON estructurada",
+      "ui": "Feedback visible en la app"
+    }
   },
   "landing": {
     "eyebrow": "Para equipos FTC",
@@ -137,7 +479,12 @@
     "disclaimer": "Guía orientativa (no oficial): los resultados pueden variar según el modelo y el PDF. El feedback no es 100% exacto y no garantiza ganar ningún premio.",
     "modelHelp": "Si no ves tu modelo, selecciona “Otro (escribir ID)”.",
     "confirmTitle": "Antes de continuar",
-    "confirmBody": "Acepto que esta página es solo una herramienta de guía, no oficial y no afiliada a FIRST. El feedback lo genera una IA, puede variar según el modelo y el PDF, no es 100% exacto y no garantiza ganar ningún premio.",
+    "confirmBody": "Acepto que esta página es solo una herramienta de guía, no oficial y no afiliada a FIRST. El feedback lo genera una IA, puede variar según el modelo y el PDF, no es 100% exacto y no garantiza ganar ningún premio. No se permite la ingeniería inversa para obtener prompts/skills; la actividad sospechosa puede causar la pérdida de acceso desde mi dispositivo.",
+    "confirmTerms": "He leído y acepto los términos y condiciones / aviso de privacidad, y entiendo que este análisis consume tokens/créditos de mi API key.",
+    "confirmTermsLink": "Ver términos y condiciones",
+    "confirmTermsRequired": "Debes marcar la casilla para continuar.",
+    "confirmCostTitle": "Atención: consumo de tu API",
+    "confirmCostBody": "JudgeLens no sabe ni controla cuánto cobra tu proveedor. El análisis envía el PDF completo y el prompt a la IA, así que consumirá tokens/créditos de tu cuenta según el modelo y el tamaño del portafolio. Revisa las tarifas de tu proveedor antes de continuar.",
     "confirmAccept": "Acepto y analizar",
     "confirmCancel": "Cancelar"
   },
