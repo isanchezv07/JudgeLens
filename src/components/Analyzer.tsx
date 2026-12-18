@@ -98,6 +98,8 @@ const DEPRECATED_MODELS = new Set([
   'claude-opus-4-1-20250805',
 ]);
 
+const MAX_PDF_BYTES = 4 * 1024 * 1024;
+
 function formatBytes(bytes: number) {
   if (bytes < 1024) return `${bytes} B`;
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
@@ -234,7 +236,7 @@ export default function Analyzer({ awards, initialLang }: Props) {
     if (!next) return;
     const isPdf = next.type === 'application/pdf' || next.name.toLowerCase().endsWith('.pdf');
     if (!isPdf) { setError(t.app.errorPdf); return; }
-    if (next.size > 15 * 1024 * 1024) { setError(t.app.errorSize); return; }
+    if (next.size > MAX_PDF_BYTES) { setError(t.app.errorSize); return; }
     setFile(next);
   }
 
@@ -258,7 +260,12 @@ export default function Analyzer({ awards, initialLang }: Props) {
       let data: any = {};
       try { data = raw ? JSON.parse(raw) : {}; } catch { /* respuesta no-JSON (p. ej. error de plataforma) */ }
       if (!res.ok) {
-        const msg = data?.error || data?.message || (raw && !raw.trim().startsWith('<') ? raw.slice(0, 200) : '');
+        const platformPayloadTooLarge =
+          res.status === 413 ||
+          /FUNCTION_PAYLOAD_TOO_LARGE|request entity too large|payload too large/i.test(raw);
+        const msg = platformPayloadTooLarge
+          ? t.app.errorPayloadTooLarge
+          : data?.error || data?.message || (raw && !raw.trim().startsWith('<') ? raw.slice(0, 200) : '');
         throw new Error(msg || `${t.app.errorGeneric} (HTTP ${res.status})`);
       }
       setResult(data as AnalysisResult);

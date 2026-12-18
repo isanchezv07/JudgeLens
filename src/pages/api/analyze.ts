@@ -3,7 +3,8 @@ import { analyzePortfolio } from '@/server/analyze';
 
 export const prerender = false;
 
-const MAX_BYTES = 15 * 1024 * 1024;
+// Límite conservador para caber dentro del body limit de funciones serverless (Vercel ~4.5MB).
+const MAX_BYTES = 4 * 1024 * 1024;
 
 export const POST: APIRoute = async ({ request }) => {
   try {
@@ -31,7 +32,7 @@ export const POST: APIRoute = async ({ request }) => {
       return new Response(JSON.stringify({ error: 'El portafolio debe ser un PDF.' }), { status: 400 });
     }
     if (file.size > MAX_BYTES) {
-      return new Response(JSON.stringify({ error: 'El PDF supera el límite de 15MB.' }), { status: 400 });
+      return new Response(JSON.stringify({ error: 'El PDF supera el límite de 4MB. Comprime el archivo e inténtalo de nuevo.' }), { status: 413 });
     }
 
     const bytes = Buffer.from(await file.arrayBuffer());
