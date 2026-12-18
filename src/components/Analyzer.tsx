@@ -1,0 +1,625 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { getT, type Lang } from '@/i18n';
+import LanguageToggle from './LanguageToggle';
+
+type Provider = 'gemini' | 'openai' | 'claude';
+type EventLevel = 'A' | 'B' | 'C';
+
+type Props = {
+  awards: string[];
+  initialLang: Lang;
+};
+
+type AnalysisResult = {
+  score?: number | string;
+  verdict?: string;
+  award_requested?: string;
+  portfolio_compliance?: { page_limit?: string; content_coverage?: string; evidence_quality?: string; };
+  analysis?: string;
+  unified_gap?: string;
+  critical_missing?: string[];
+  rule_violations?: string[];
+  strengths?: string[];
+  next_actions?: string[];
+  suggestions?: Record<string, Array<Record<string, string>>>;
+  judge_questions?: Array<Record<string, string>> | Record<string, Array<Record<string, string>>>;
+  [key: string]: unknown;
+};
+
+type Preset = { label: string; value: string; note: string };
+
+const MODEL_PRESETS: Record<Provider, Preset[]> = {
+  gemini: [
+    { label: 'Gemini 2.5 Pro (recomendado / recommended)', value: 'gemini-2.5-pro', note: 'Más razonamiento y mejor lectura de evidencia. / Strongest reasoning and PDF reading.' },
+    { label: 'Gemini 2.5 Flash', value: 'gemini-2.5-flash', note: 'Rápido y capaz. / Fast and capable.' },
+    { label: 'Gemini 2.5 Flash Lite', value: 'gemini-2.5-flash-lite', note: 'Muy rápido y económico. / Very fast and low cost.' },
+    { label: 'Gemini 2.0 Flash', value: 'gemini-2.0-flash', note: 'Rápido, buena opción general. / Fast general option.' },
+    { label: 'Gemini 2.0 Flash Lite', value: 'gemini-2.0-flash-lite', note: 'Ligero y económico. / Lightweight and low cost.' },
+    { label: 'Gemini 1.5 Pro', value: 'gemini-1.5-pro', note: 'Modelo anterior, estable. / Previous stable model.' },
+    { label: 'Gemini 1.5 Flash', value: 'gemini-1.5-flash', note: 'Modelo anterior, rápido. / Previous fast model.' },
+  ],
+  openai: [
+    { label: 'GPT-4.1 (recomendado / recommended)', value: 'gpt-4.1', note: 'Fuerte siguiendo rúbricas y dando feedback detallado. / Strong rubric-following and detailed feedback.' },
+    { label: 'GPT-4.1 mini', value: 'gpt-4.1-mini', note: 'Más rápido y económico. / Faster and cheaper.' },
+    { label: 'GPT-4.1 nano', value: 'gpt-4.1-nano', note: 'Muy rápido y económico. / Very fast and low cost.' },
+    { label: 'GPT-4o', value: 'gpt-4o', note: 'Buen balance calidad/velocidad. / Good quality/speed balance.' },
+    { label: 'GPT-4o mini', value: 'gpt-4o-mini', note: 'Económico y rápido. / Affordable and fast.' },
+    { label: 'o3 (razonamiento)', value: 'o3', note: 'Más razonamiento, puede tardar más. / More reasoning, may take longer.' },
+    { label: 'o4-mini (razonamiento)', value: 'o4-mini', note: 'Razonamiento rápido. / Fast reasoning.' },
+    { label: 'o3-mini (razonamiento)', value: 'o3-mini', note: 'Razonamiento económico. / Affordable reasoning.' },
+    { label: 'o1', value: 'o1', note: 'Razonamiento profundo (según acceso). / Deep reasoning (if available).' },
+  ],
+  claude: [
+    { label: 'Claude Sonnet 4 (recomendado / recommended)', value: 'claude-sonnet-4-20250514', note: 'Muy buen criterio y redacción. / Excellent judgment and writing.' },
+    { label: 'Claude 3.7 Sonnet', value: 'claude-3-7-sonnet-20250219', note: 'Buen razonamiento. / Good reasoning.' },
+    { label: 'Claude 3.5 Sonnet', value: 'claude-3-5-sonnet-20241022', note: 'Sólido y popular. / Solid and popular.' },
+    { label: 'Claude 3.5 Haiku', value: 'claude-3-5-haiku-20241022', note: 'Rápido y económico. / Fast and affordable.' },
+    { label: 'Claude 3 Opus', value: 'claude-3-opus-20240229', note: 'Modelo potente (más lento/caro). / Powerful (slower/costlier).' },
+    { label: 'Claude 3 Sonnet', value: 'claude-3-sonnet-20240229', note: 'Modelo anterior equilibrado. / Older balanced model.' },
+    { label: 'Claude 3 Haiku', value: 'claude-3-haiku-20240307', note: 'Modelo anterior rápido. / Older fast model.' },
+  ],
+};
+
+const DEFAULT_MODEL: Record<Provider, string> = {
+  gemini: 'gemini-2.5-pro',
+  openai: 'gpt-4.1',
+  claude: 'claude-sonnet-4-20250514',
+};
+
+function formatBytes(bytes: number) {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+}
+
+function niceCategory(key: string) {
+  return key.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
+}
+
+function levelTone(level: string) {
+  const n = level.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  if (n.includes('alto') || n.includes('high')) return 'bg-red-50 text-red-700 border-red-200';
+  if (n.includes('medio') || n.includes('medium')) return 'bg-amber-50 text-amber-700 border-amber-200';
+  if (n.includes('bajo') || n.includes('low')) return 'bg-emerald-50 text-emerald-700 border-emerald-200';
+  return 'bg-stone-100 text-stone-600 border-stone-200';
+}
+
+function scoreTone(score: number) {
+  if (score >= 85) return 'text-emerald-700';
+  if (score >= 70) return 'text-ink';
+  if (score >= 50) return 'text-amber-700';
+  return 'text-red-700';
+}
+
+function ListBlock({ title, items, empty, tone }: { title: string; items: string[]; empty: string; tone: 'red' | 'green' | 'blue' }) {
+  const dot = tone === 'red' ? 'bg-red-400' : tone === 'green' ? 'bg-emerald-500' : 'bg-sky-500';
+  const border = tone === 'red' ? 'border-red-100' : tone === 'green' ? 'border-emerald-100' : 'border-sky-100';
+  const bg = tone === 'red' ? 'bg-red-50/40' : tone === 'green' ? 'bg-emerald-50/40' : 'bg-sky-50/30';
+  return (
+    <div className={`rounded-2xl border ${border} ${bg} p-5`}>
+      <div className="mb-3 flex items-center gap-2">
+        <span className={`h-1.5 w-1.5 rounded-full ${dot}`} />
+        <h3 className="text-[13px] font-semibold text-ink">{title}</h3>
+      </div>
+      {items.length === 0 ? (
+        <p className="text-[13px] leading-6 text-muted italic">{empty}</p>
+      ) : (
+        <ul className="space-y-2.5">
+          {items.map((item, i) => (
+            <li key={i} className="flex gap-2.5 text-[13px] leading-6 text-[#3f3f3d]">
+              <span className="mt-[9px] h-1 w-1 flex-shrink-0 rounded-full bg-stone-300" />
+              <span>{item}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+export default function Analyzer({ awards, initialLang }: Props) {
+  const [lang, setLang] = useState<Lang>(initialLang);
+  const t = getT(lang);
+
+  const [provider, setProvider] = useState<Provider>('gemini');
+  const [apiKey, setApiKey] = useState('');
+  const [showKey, setShowKey] = useState(false);
+  const [model, setModel] = useState(DEFAULT_MODEL.gemini);
+  const [modelPreset, setModelPreset] = useState(DEFAULT_MODEL.gemini);
+  const [awardType, setAwardType] = useState(awards.includes('Inspire Award') ? 'Inspire Award' : (awards[0] || ''));
+  const [eventLevel, setEventLevel] = useState<EventLevel>('A');
+  const [file, setFile] = useState<File | null>(null);
+  const [dragOver, setDragOver] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+  const [result, setResult] = useState<AnalysisResult | null>(null);
+  const [showConfirm, setShowConfirm] = useState(false);
+  const [pendingSubmit, setPendingSubmit] = useState(false);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const resultsRef = useRef<HTMLDivElement>(null);
+
+  const canSubmit = !!file && !!apiKey.trim() && !loading;
+
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem('lang');
+      if (saved === 'es' || saved === 'en') setLang(saved);
+    } catch {}
+  }, []);
+
+  useEffect(() => {
+    try {
+      const savedProvider = localStorage.getItem('pf_provider') as Provider | null;
+      const savedModel = localStorage.getItem('pf_model') || '';
+      const savedAward = localStorage.getItem('pf_award') || '';
+      const savedLevel = localStorage.getItem('pf_level') as EventLevel | null;
+      if (savedProvider && ['gemini', 'openai', 'claude'].includes(savedProvider)) {
+        setProvider(savedProvider);
+        const def = DEFAULT_MODEL[savedProvider];
+        const nextModel = savedModel || def;
+        setModel(nextModel);
+        const presets = MODEL_PRESETS[savedProvider].map((p) => p.value);
+        setModelPreset(presets.includes(nextModel) ? nextModel : nextModel);
+      }
+      if (savedAward && awards.includes(savedAward)) setAwardType(savedAward);
+      if (savedLevel && ['A','B','C'].includes(savedLevel)) setEventLevel(savedLevel);
+    } catch {}
+  }, [awards]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('pf_provider', provider);
+      localStorage.setItem('pf_model', model);
+      localStorage.setItem('pf_award', awardType);
+      localStorage.setItem('pf_level', eventLevel);
+    } catch {}
+  }, [provider, model, awardType, eventLevel]);
+
+  function onProviderChange(next: Provider) {
+    setProvider(next);
+    const def = DEFAULT_MODEL[next];
+    setModel(def);
+    setModelPreset(def);
+    setError('');
+  }
+
+  function onModelPresetChange(value: string) {
+    setModelPreset(value);
+    if (value !== '__custom__') setModel(value);
+    else setModel('');
+  }
+
+  const scoreNum = useMemo(() => {
+    const raw = result?.score;
+    const n = typeof raw === 'number' ? raw : Number(String(raw).match(/[\d.]+/)?.[0]);
+    return Number.isFinite(n) ? Math.max(0, Math.min(100, Math.round(n))) : null;
+  }, [result]);
+
+  function pickFile(next: File | null | undefined) {
+    setError('');
+    if (!next) return;
+    const isPdf = next.type === 'application/pdf' || next.name.toLowerCase().endsWith('.pdf');
+    if (!isPdf) { setError(t.app.errorPdf); return; }
+    if (next.size > 15 * 1024 * 1024) { setError(t.app.errorSize); return; }
+    setFile(next);
+  }
+
+  async function runAnalysis() {
+    setError('');
+    if (!apiKey.trim()) { setError(t.app.errorKey); return; }
+    if (!file) { setError(t.app.errorFile); return; }
+
+    const fd = new FormData();
+    fd.append('portfolio', file);
+    fd.append('awardType', awardType);
+    fd.append('eventLevel', eventLevel);
+    fd.append('provider', provider);
+    fd.append('apiKey', apiKey.trim());
+    fd.append('model', model.trim());
+
+    setLoading(true);
+    try {
+      const res = await fetch('/api/analyze', { method: 'POST', body: fd });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error((data as any).error || (data as any).message || t.app.errorGeneric);
+      setResult(data as AnalysisResult);
+      setTimeout(() => resultsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 100);
+    } catch (err: any) {
+      setError(err?.message || t.app.errorGeneric);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  function onSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    if (loading) return;
+    if (!apiKey.trim()) { setError(t.app.errorKey); return; }
+    if (!file) { setError(t.app.errorFile); return; }
+    setError('');
+    setPendingSubmit(true);
+    setShowConfirm(true);
+  }
+
+  async function confirmAndAnalyze() {
+    if (!pendingSubmit || loading) return;
+    setShowConfirm(false);
+    setPendingSubmit(false);
+    await runAnalysis();
+  }
+
+  function cancelConfirm() {
+    if (loading) return;
+    setShowConfirm(false);
+    setPendingSubmit(false);
+  }
+
+  const critical = [...(result?.critical_missing || []), ...(result?.rule_violations || [])];
+  const strengths = result?.strengths || [];
+  const actions = result?.next_actions || [];
+  const suggestionsEntries = Object.entries(result?.suggestions || {}).filter(([, v]) => Array.isArray(v) && v.length);
+  const rawQ: any = (result as any)?.judge_questions;
+  const questionList: Array<Record<string, string>> = Array.isArray(rawQ)
+    ? rawQ
+    : (rawQ && typeof rawQ === 'object')
+      ? Object.entries(rawQ).flatMap(([cat, items]) => (Array.isArray(items) ? items : []).map((q: any) => ({ ...q, _category: q?.judge_profile || cat })))
+      : [];
+  const selectedPreset = MODEL_PRESETS[provider].find((p) => p.value === modelPreset);
+
+  const providerHint = provider === 'gemini' ? t.app.providerHint_gemini : provider === 'openai' ? t.app.providerHint_openai : t.app.providerHint_claude;
+  const keyPlaceholder = provider === 'gemini' ? 'AIza...' : provider === 'claude' ? 'sk-ant-...' : 'sk-...';
+
+  return (
+    <div className="min-h-screen bg-paper text-ink dark:bg-[#111213] dark:text-[#ECEAE6]">
+      <div className="mx-auto max-w-[1400px] px-5 py-6 sm:px-8 sm:py-8 lg:px-10">
+        {showConfirm && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center px-4" role="dialog" aria-modal="true" aria-label={(t.app as any).confirmTitle}>
+            <div className="absolute inset-0 bg-stone-900/40 backdrop-blur-[2px]" />
+            <div className="relative w-full max-w-lg rounded-2xl border border-line bg-white dark:bg-[#1A1B1C] p-6 sm:p-7 shadow-xl animate-fade-up">
+              <div className="mb-4 flex h-10 w-10 items-center justify-center rounded-xl bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800/50 text-amber-700 dark:text-amber-300">
+                <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="M12 8v5"/><path d="M12 16h.01"/><path d="M10.3 4.5h3.4L22 19a1 1 0 0 1-.9 1.5H2.9A1 1 0 0 1 2 19l8.3-14.5Z"/></svg>
+              </div>
+              <h2 className="text-[20px] font-semibold tracking-[-0.01em] text-ink">{(t.app as any).confirmTitle}</h2>
+              <p className="mt-3 text-[14px] leading-7 text-muted">{(t.app as any).confirmBody}</p>
+              <p className="mt-3 text-[12px] leading-6 text-muted/80">{lang === 'es' ? 'Debes aceptar para continuar con el análisis.' : 'You must accept to continue with the analysis.'}</p>
+              <div className="mt-6 flex flex-col-reverse sm:flex-row sm:justify-end gap-3">
+                <button type="button" onClick={cancelConfirm} className="inline-flex items-center justify-center rounded-xl border border-line-strong bg-white dark:bg-transparent px-5 py-3 text-[14px] font-medium text-ink hover:border-stone-400 transition">
+                  {(t.app as any).confirmCancel}
+                </button>
+                <button type="button" onClick={confirmAndAnalyze} className="inline-flex items-center justify-center rounded-xl bg-accent px-5 py-3 text-[14px] font-semibold text-white hover:bg-[#18543B] transition">
+                  {(t.app as any).confirmAccept}
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+        {/* Top bar */}
+        <div className="mb-8 flex items-center justify-between gap-4 border-b border-line pb-5">
+          <div className="flex items-center gap-4">
+            <a href="/" className="flex items-center gap-3 group">
+              <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-ink text-[11px] font-bold tracking-[0.08em] text-paper px-1">JL</div>
+              <div className="hidden sm:flex flex-col leading-none">
+                <span className="text-[14px] font-semibold tracking-[-0.01em] text-ink">{(t.nav as any).brand || 'JudgeLens'}</span>
+                <span className="font-mono text-[10px] tracking-[0.14em] text-muted uppercase mt-1">{t.nav.tool}</span>
+              </div>
+            </a>
+          </div>
+          <div className="flex items-center gap-2">
+            <a href="/" className="hidden sm:inline-flex items-center rounded-xl px-3 py-2 text-[13px] font-medium text-muted hover:text-ink transition">{t.nav.home}</a>
+            <a href="/feedback" className="inline-flex items-center rounded-xl px-3 py-2 text-[13px] font-medium text-muted hover:text-ink transition">{(t.nav as any).feedback || 'Feedback'}</a>
+            <LanguageToggle lang={lang} onChange={setLang} />
+            <button
+              type="button"
+              onClick={() => {
+                const dark = document.documentElement.classList.toggle('dark');
+                try { localStorage.setItem('theme', dark ? 'dark' : 'light'); } catch {}
+              }}
+              className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-line-strong bg-white text-muted transition hover:text-ink hover:border-stone-400"
+              aria-label="Toggle theme"
+              title="Theme"
+            >
+              <svg className="hidden h-[18px] w-[18px] dark:block" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><circle cx="12" cy="12" r="4"/><path d="M12 2v2.5M12 19.5V22M4.22 4.22l1.77 1.77M17.01 17.01l1.77 1.77M2 12h2.5M19.5 12H22M4.22 19.78l1.77-1.77M17.01 6.99l1.77-1.77"/></svg>
+              <svg className="block h-[18px] w-[18px] dark:hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="M21 12.79A9 9 0 1 1 11.21 3c.2 0 .4 0 .6.02A7 7 0 0 0 21 12.17c0 .21.01.41 0 .62Z"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <header className="mb-8 max-w-3xl">
+          <p className="font-mono text-[11px] tracking-[0.18em] text-muted uppercase mb-3">{t.app.eyebrow}</p>
+          <h1 className="text-[clamp(30px,4.8vw,50px)] font-semibold leading-[1.08] tracking-[-0.03em] text-ink text-balance">
+            {t.app.title} <span className="text-accent">{t.app.titleAccent}</span>
+          </h1>
+          <p className="mt-4 max-w-2xl text-[15px] leading-7 text-muted sm:text-base">{t.app.subtitle}</p>
+        </header>
+
+        <div className="grid gap-6 lg:grid-cols-[440px_minmax(0,1fr)] lg:gap-8 items-start">
+          {/* FORM */}
+          <form onSubmit={onSubmit} className="rounded-2xl border border-line bg-white p-5 sm:p-6 shadow-[0_1px_2px_rgba(0,0,0,0.04)] lg:sticky lg:top-6">
+            <div className="mb-6">
+              <p className="font-mono text-[10px] tracking-[0.16em] text-muted uppercase mb-2">{t.app.configEyebrow}</p>
+              <h2 className="text-[20px] font-semibold tracking-[-0.01em] text-ink">{t.app.configTitle}</h2>
+              <p className="mt-1.5 text-[13px] leading-6 text-muted">{t.app.configDesc}</p>
+            </div>
+
+            <div className="space-y-4">
+              <label className="block">
+                <span className="mb-1.5 block text-[13px] font-medium text-ink">{t.app.provider}</span>
+                <div className="relative">
+                  <select value={provider} onChange={(e) => onProviderChange(e.target.value as Provider)} className="w-full appearance-none rounded-xl border border-line-strong bg-paper px-3.5 py-3 pr-10 text-[14px] text-ink outline-none transition focus:border-accent focus:ring-2 focus:ring-accent/10">
+                    <option value="gemini">Google Gemini</option>
+                    <option value="openai">OpenAI (ChatGPT)</option>
+                    <option value="claude">Claude (Anthropic)</option>
+                  </select>
+                  <span className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-muted text-sm">▾</span>
+                </div>
+                <p className="mt-1.5 text-[12px] leading-5 text-muted">{providerHint}</p>
+              </label>
+
+              <label className="block">
+                <span className="mb-1.5 block text-[13px] font-medium text-ink">{t.app.apiKey} <span className="font-normal text-muted">{t.app.apiKeyPrivate}</span></span>
+                <div className="flex gap-2">
+                  <input type={showKey ? 'text' : 'password'} value={apiKey} onChange={(e) => setApiKey(e.target.value)} placeholder={keyPlaceholder} className="min-w-0 flex-1 rounded-xl border border-line-strong bg-paper px-3.5 py-3 text-[14px] text-ink placeholder:text-[#A8A8A3] outline-none transition focus:border-accent focus:ring-2 focus:ring-accent/10" autoComplete="off" spellCheck={false} />
+                  <button type="button" onClick={() => setShowKey((v) => !v)} className="rounded-xl border border-line-strong bg-white px-3.5 text-[13px] font-medium text-muted transition hover:text-ink hover:border-stone-400">{showKey ? t.app.hide : t.app.show}</button>
+                </div>
+                <p className="mt-1.5 flex items-center gap-1.5 text-[12px] leading-5 text-[#6B7C72]">
+                  <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 1 1 8 0v4"/></svg>
+                  {t.app.keyPrivacy}
+                </p>
+              </label>
+
+              <div className="block">
+                <span className="mb-1.5 block text-[13px] font-medium text-ink">{t.app.model}</span>
+                <div className="relative">
+                  <select value={modelPreset} onChange={(e) => onModelPresetChange(e.target.value)} className="w-full appearance-none rounded-xl border border-line-strong bg-paper px-3.5 py-3 pr-10 text-[14px] text-ink outline-none transition focus:border-accent focus:ring-2 focus:ring-accent/10">
+                    {MODEL_PRESETS[provider].map((p) => (<option key={p.value} value={p.value}>{p.label}</option>))}
+                    <option value="__custom__">{t.app.modelCustom}</option>
+                  </select>
+                  <span className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-muted text-sm">▾</span>
+                </div>
+                {modelPreset === '__custom__' && (
+                  <input type="text" value={model} onChange={(e) => setModel(e.target.value)} placeholder={t.app.modelPlaceholder} className="mt-2 w-full rounded-xl border border-line-strong bg-paper px-3.5 py-3 text-[14px] text-ink placeholder:text-[#A8A8A3] outline-none transition focus:border-accent focus:ring-2 focus:ring-accent/10" autoComplete="off" spellCheck={false} />
+                )}
+                <p className="mt-1.5 text-[12px] leading-5 text-muted">{selectedPreset?.note || t.app.modelNote}</p>
+                <p className="mt-1 text-[11px] leading-5 text-muted/80">{(t.app as any).modelHelp}</p>
+              </div>
+            </div>
+
+            <div className="my-6 h-px bg-line" />
+
+            <div className="mb-5">
+              <p className="font-mono text-[10px] tracking-[0.16em] text-muted uppercase mb-2">{t.app.portfolioEyebrow}</p>
+              <h2 className="text-[20px] font-semibold tracking-[-0.01em] text-ink">{t.app.portfolioTitle}</h2>
+              <p className="mt-1.5 text-[13px] leading-6 text-muted">{t.app.portfolioDesc}</p>
+            </div>
+
+            <div className="space-y-4">
+              <label className="block">
+                <span className="mb-1.5 block text-[13px] font-medium text-ink">{t.app.award}</span>
+                <div className="relative">
+                  <select value={awardType} onChange={(e) => setAwardType(e.target.value)} className="w-full appearance-none rounded-xl border border-line-strong bg-paper px-3.5 py-3 pr-10 text-[14px] text-ink outline-none transition focus:border-accent focus:ring-2 focus:ring-accent/10">
+                    {awards.map((a) => (<option key={a} value={a}>{a}</option>))}
+                  </select>
+                  <span className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-muted text-sm">▾</span>
+                </div>
+              </label>
+
+              <label className="block">
+                <span className="mb-1.5 block text-[13px] font-medium text-ink">{t.app.eventLevel}</span>
+                <div className="relative">
+                  <select value={eventLevel} onChange={(e) => setEventLevel(e.target.value as EventLevel)} className="w-full appearance-none rounded-xl border border-line-strong bg-paper px-3.5 py-3 pr-10 text-[14px] text-ink outline-none transition focus:border-accent focus:ring-2 focus:ring-accent/10">
+                    <option value="A">{t.app.levelA}</option>
+                    <option value="B">{t.app.levelB}</option>
+                    <option value="C">{t.app.levelC}</option>
+                  </select>
+                  <span className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-muted text-sm">▾</span>
+                </div>
+                <p className="mt-1.5 text-[12px] leading-5 text-muted">{t.app.levelNote}</p>
+              </label>
+
+              <div>
+                <span className="mb-1.5 block text-[13px] font-medium text-ink">{t.app.pdf}</span>
+                <div
+                  role="button" tabIndex={0}
+                  onClick={() => inputRef.current?.click()}
+                  onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); inputRef.current?.click(); } }}
+                  onDragEnter={(e) => { e.preventDefault(); setDragOver(true); }}
+                  onDragOver={(e) => { e.preventDefault(); setDragOver(true); }}
+                  onDragLeave={(e) => { e.preventDefault(); setDragOver(false); }}
+                  onDrop={(e) => { e.preventDefault(); setDragOver(false); pickFile(e.dataTransfer.files?.[0]); }}
+                  className={['group flex cursor-pointer items-center gap-4 rounded-xl border border-dashed px-4 py-4 transition outline-none', dragOver ? 'border-accent bg-accent-soft/60' : 'border-stone-300 bg-paper hover:border-stone-400 hover:bg-[#F3F2EE]', file ? 'border-solid border-[#C9DACA] bg-[#F4F8F5]' : ''].join(' ')}
+                >
+                  <div className={`flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-lg border ${file ? 'border-[#C9DACA] bg-white text-accent' : 'border-line-strong bg-white text-muted'}`}>
+                    {file ? (
+                      <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="M14 2H7a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7z"/><path d="M14 2v5h5"/><path d="m9 14 2 2 4-5"/></svg>
+                    ) : (
+                      <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="M14 2H7a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7z"/><path d="M14 2v5h5"/><path d="M12 18v-6"/><path d="m9 15 3-3 3 3"/></svg>
+                    )}
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <p className={`truncate text-[14px] font-medium ${file ? 'text-[#245C42]' : 'text-ink'}`}>{file ? file.name : t.app.dropIdle}</p>
+                    <p className="mt-0.5 text-[12px] text-muted">{file ? `${formatBytes(file.size)} · ${t.app.dropReady}` : t.app.dropHint}</p>
+                  </div>
+                  {file && (
+                    <button type="button" onClick={(e) => { e.stopPropagation(); setFile(null); if (inputRef.current) inputRef.current.value = ''; }} className="rounded-md px-2 py-1 text-[12px] text-muted hover:bg-stone-100 hover:text-ink">{t.app.remove}</button>
+                  )}
+                </div>
+                <input ref={inputRef} type="file" accept="application/pdf,.pdf" className="hidden" onChange={(e) => pickFile(e.target.files?.[0])} />
+              </div>
+            </div>
+
+            <div className="mt-5 rounded-xl border border-[#DCE8E1] bg-[#F5F9F7] px-4 py-3.5 text-[12px] leading-6 text-[#557063]">
+              <span className="font-medium text-[#3E5E51]">{t.app.privacyBox}</span> {t.app.privacyBoxText}
+            </div>
+            <div className="mt-4 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3.5 text-[13px] font-medium leading-relaxed text-amber-950 dark:border-amber-700/60 dark:bg-amber-950/40 dark:text-amber-100">
+              {(t.app as any).disclaimer}
+            </div>
+
+            {error && <div className="mt-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-[13px] leading-6 text-red-700" role="alert">{error}</div>}
+
+            <button type="submit" disabled={!canSubmit} className="mt-5 flex w-full items-center justify-center gap-2 rounded-xl bg-accent px-5 py-3.5 text-[14px] font-semibold text-white transition hover:bg-[#18543B] disabled:cursor-not-allowed disabled:opacity-45">
+              {loading ? (<><span className="inline-block h-4 w-4 rounded-full border-2 border-white/30 border-t-white animate-spin-slow" />{t.app.analyzing}</>) : (<>{t.app.analyze}<svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></>)}
+            </button>
+            <p className="mt-3 text-center text-[11px] leading-5 text-muted">{t.app.wait}</p>
+          </form>
+
+          {/* RESULTS */}
+          <section ref={resultsRef} className="min-w-0 rounded-2xl border border-line bg-white p-5 sm:p-6 shadow-[0_1px_2px_rgba(0,0,0,0.04)]">
+            <div className="mb-6 flex items-start justify-between gap-4 border-b border-line pb-5">
+              <div>
+                <p className="font-mono text-[10px] tracking-[0.16em] text-muted uppercase mb-2">{t.app.resultEyebrow}</p>
+                <h2 className="text-[22px] font-semibold tracking-[-0.01em] text-ink">{t.app.resultTitle}</h2>
+                <p className="mt-1.5 text-[13px] leading-6 text-muted">{t.app.resultDesc}</p>
+              </div>
+              <div className="flex-shrink-0">
+                {loading ? (
+                  <span className="inline-flex items-center gap-2 rounded-full border border-amber-200 bg-amber-50 px-3 py-1.5 font-mono text-[11px] text-amber-700"><span className="h-1.5 w-1.5 rounded-full bg-amber-500 animate-pulse" />{t.app.statusLoading}</span>
+                ) : result ? (
+                  <span className="inline-flex items-center gap-2 rounded-full border border-[#CFE0D7] bg-accent-soft px-3 py-1.5 font-mono text-[11px] text-[#245C42]"><span className="h-1.5 w-1.5 rounded-full bg-accent" />{t.app.statusReady}</span>
+                ) : (
+                  <span className="inline-flex items-center gap-2 rounded-full border border-line bg-stone-50 px-3 py-1.5 font-mono text-[11px] text-muted"><span className="h-1.5 w-1.5 rounded-full bg-stone-300" />{t.app.statusIdle}</span>
+                )}
+              </div>
+            </div>
+
+            {loading && (
+              <div className="flex flex-col items-center justify-center py-20 text-center animate-fade-up">
+                <div className="relative mb-6 h-14 w-14">
+                  <div className="absolute inset-0 rounded-full border-2 border-stone-200" />
+                  <div className="absolute inset-0 rounded-full border-2 border-transparent border-t-accent animate-spin-slow" />
+                </div>
+                <p className="text-[18px] font-semibold text-ink">{t.app.loadingTitle}</p>
+                <p className="mt-2 max-w-sm text-[14px] leading-7 text-muted">{t.app.loadingDesc}</p>
+              </div>
+            )}
+
+            {!loading && !result && (
+              <div className="py-14 sm:py-20 animate-fade-up">
+                <div className="mx-auto max-w-md text-center">
+                  <div className="mx-auto mb-5 flex h-14 w-14 items-center justify-center rounded-2xl border border-line bg-paper text-muted">
+                    <svg className="h-7 w-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5"><path d="M9 12h6M9 16h6M9 8h2" /><path d="M14 2H7a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7z" /><path d="M14 2v5h5" /></svg>
+                  </div>
+                  <h3 className="text-[20px] font-semibold tracking-[-0.01em] text-ink">{t.app.emptyTitle}</h3>
+                  <p className="mt-2 text-[14px] leading-7 text-muted">{t.app.emptyDesc}</p>
+                </div>
+                <div className="mx-auto mt-10 grid max-w-2xl gap-3 sm:grid-cols-2">
+                  {[{n:'01',t:t.app.f1t,d:t.app.f1d},{n:'02',t:t.app.f2t,d:t.app.f2d},{n:'03',t:t.app.f3t,d:t.app.f3d},{n:'04',t:t.app.f4t,d:t.app.f4d}].map((item) => (
+                    <div key={item.n} className="rounded-xl border border-line bg-paper/60 p-4">
+                      <p className="font-mono text-[10px] tracking-[0.14em] text-accent mb-1.5">{item.n}</p>
+                      <p className="text-[13px] font-semibold text-ink">{item.t}</p>
+                      <p className="mt-1 text-[12px] leading-5 text-muted">{item.d}</p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {!loading && result && (
+              <div className="space-y-5 animate-fade-up">
+                <div className="grid gap-5 rounded-2xl border border-line bg-paper/50 p-5 sm:grid-cols-[auto_1fr] sm:p-6">
+                  <div className="sm:border-r sm:border-line sm:pr-6">
+                    <p className="font-mono text-[10px] tracking-[0.16em] text-muted uppercase mb-2">{t.app.score}</p>
+                    <div className="flex items-end gap-1.5">
+                      <span className={`text-[56px] font-semibold leading-none tracking-[-0.04em] tabular-nums ${scoreTone(scoreNum ?? 0)}`}>{scoreNum ?? '—'}</span>
+                      <span className="mb-1.5 text-[20px] text-muted">/100</span>
+                    </div>
+                    <p className="mt-3 text-[14px] font-semibold text-accent leading-5">{result.verdict || '—'}</p>
+                  </div>
+                  <div className="grid grid-cols-2 gap-x-6 gap-y-4 content-center">
+                    <div><p className="font-mono text-[10px] tracking-[0.08em] text-muted uppercase mb-1">{t.app.awardEvaluated}</p><p className="text-[13px] font-medium text-ink leading-5">{result.award_requested || awardType}</p></div>
+                    <div><p className="font-mono text-[10px] tracking-[0.08em] text-muted uppercase mb-1">{t.app.pages}</p><p className="text-[13px] font-medium text-ink leading-5">{result.portfolio_compliance?.page_limit || 'N/D'}</p></div>
+                    <div><p className="font-mono text-[10px] tracking-[0.08em] text-muted uppercase mb-1">{t.app.coverage}</p><p className="text-[13px] font-medium text-ink leading-5">{result.portfolio_compliance?.content_coverage || 'N/D'}</p></div>
+                    <div><p className="font-mono text-[10px] tracking-[0.08em] text-muted uppercase mb-1">{t.app.evidence}</p><p className="text-[13px] font-medium text-ink leading-5">{result.portfolio_compliance?.evidence_quality || 'N/D'}</p></div>
+                  </div>
+                </div>
+
+                <div className="rounded-2xl border border-line p-5">
+                  <div className="mb-3 flex items-center gap-2"><span className="h-1.5 w-1.5 rounded-full bg-sky-500" /><h3 className="text-[13px] font-semibold text-ink">{t.app.analysis}</h3></div>
+                  <p className="text-[14px] leading-7 text-[#3f3f3d] whitespace-pre-wrap">{result.analysis || '—'}</p>
+                </div>
+
+                <div className="rounded-2xl border border-amber-200/70 bg-amber-50/40 p-5">
+                  <div className="mb-3 flex items-center gap-2"><span className="h-1.5 w-1.5 rounded-full bg-amber-500" /><h3 className="text-[13px] font-semibold text-ink">{t.app.gap}</h3></div>
+                  <p className="text-[14px] leading-7 text-[#3f3f3d] whitespace-pre-wrap">{(result as any).unified_gap || (result as any).gap || '—'}</p>
+                </div>
+
+                <div className="grid gap-4 md:grid-cols-3">
+                  <ListBlock title={t.app.critical} items={critical} empty={t.app.noData} tone="red" />
+                  <ListBlock title={t.app.strengths} items={strengths} empty={t.app.noData} tone="green" />
+                  <ListBlock title={t.app.nextActions} items={actions} empty={t.app.noData} tone="blue" />
+                </div>
+
+                <div className="rounded-2xl border border-line p-5">
+                  <div className="mb-4 flex items-center gap-2"><span className="h-1.5 w-1.5 rounded-full bg-violet-500" /><h3 className="text-[13px] font-semibold text-ink">{t.app.suggestions}</h3></div>
+                  {suggestionsEntries.length === 0 ? (
+                    <p className="text-[13px] leading-6 text-muted italic">{t.app.noSuggestions}</p>
+                  ) : (
+                    <div className="space-y-3">
+                      {suggestionsEntries.flatMap(([category, items]) =>
+                        (items as Array<Record<string, string>>).map((item, idx) => {
+                          const issue = item.issue || (lang === 'en' ? 'Suggestion' : 'Sugerencia');
+                          const why = item.why_it_matters_for_judges || item.why || '';
+                          const change = item.suggested_portfolio_change || item.suggestion || '';
+                          const how = item.how_to_do_it_without_inventing_information || '';
+                          return (
+                            <div key={`${category}-${idx}`} className="rounded-xl border border-line bg-paper/50 p-4">
+                              <div className="mb-2 flex flex-wrap items-center gap-2">
+                                <span className="inline-flex rounded-md border border-stone-200 bg-white px-2 py-0.5 font-mono text-[10px] tracking-[0.04em] text-muted uppercase">{niceCategory(category)}</span>
+                              </div>
+                              <p className="text-[14px] font-semibold leading-6 text-ink">{issue}</p>
+                              {change && <p className="mt-2 text-[13px] leading-6 text-[#3f3f3d]"><span className="font-medium text-ink">{t.app.suggestedChange}</span> {change}</p>}
+                              {why && <p className="mt-1.5 text-[13px] leading-6 text-muted"><span className="font-medium text-[#555]">{t.app.why}</span> {why}</p>}
+                              {how && <p className="mt-1.5 text-[13px] leading-6 text-muted"><span className="font-medium text-[#555]">{t.app.how}</span> {how}</p>}
+                            </div>
+                          );
+                        })
+                      )}
+                    </div>
+                  )}
+                </div>
+
+                <div className="rounded-2xl border border-line p-5">
+                  <div className="mb-4 flex items-center gap-2"><span className="h-1.5 w-1.5 rounded-full bg-cyan-600" /><h3 className="text-[13px] font-semibold text-ink">{t.app.questions}</h3></div>
+                  {questionList.length === 0 ? (
+                    <p className="text-[13px] leading-6 text-muted italic">{t.app.noQuestions}</p>
+                  ) : (
+                    <div className="space-y-3">
+                      {questionList.map((item, idx) => {
+                        const q = item.question || '';
+                        const tests = item.what_the_judge_is_testing || '';
+                        const level = (item as any).dificult_level || (item as any).difficulty_level || '';
+                        const strategy = item.suggested_answer_strategy || '';
+                        const category = (item as any).judge_profile || (item as any)._category || '';
+                        return (
+                          <div key={idx} className="rounded-xl border border-line bg-paper/50 p-4">
+                            <div className="mb-2 flex flex-wrap items-center gap-2">
+                              {category && <span className="inline-flex rounded-md border border-stone-200 bg-white px-2 py-0.5 font-mono text-[10px] tracking-[0.04em] text-muted uppercase">{niceCategory(category)}</span>}
+                              {level && <span className={`inline-flex rounded-md border px-2 py-0.5 font-mono text-[10px] tracking-[0.04em] uppercase ${levelTone(level)}`}>{level}</span>}
+                            </div>
+                            <p className="text-[14px] font-semibold leading-6 text-ink">“{q}”</p>
+                            {tests && <p className="mt-2 text-[13px] leading-6 text-muted"><span className="font-medium text-[#555]">{t.app.whatTests}</span> {tests}</p>}
+                            {strategy && <p className="mt-2 border-t border-line pt-2 text-[13px] leading-6 text-[#3E5E51]"><span className="font-medium text-[#2F5A49]">{t.app.strategy}</span> {strategy}</p>}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+
+                <details className="rounded-2xl border border-line bg-paper/30">
+                  <summary className="cursor-pointer px-5 py-4 text-[13px] font-medium text-muted hover:text-ink select-none">{t.app.rawJson}</summary>
+                  <div className="border-t border-line px-5 py-4">
+                    <pre className="overflow-auto max-h-96 font-mono text-[11px] leading-6 text-[#4f6a5d] whitespace-pre-wrap break-words">{JSON.stringify(result, null, 2)}</pre>
+                  </div>
+                </details>
+              </div>
+            )}
+          </section>
+        </div>
+
+        <footer className="mt-10 border-t border-line pt-6 pb-2 text-center font-mono text-[11px] tracking-[0.02em] text-muted">
+          {t.app.footer}
+        </footer>
+      </div>
+    </div>
+  );
+}

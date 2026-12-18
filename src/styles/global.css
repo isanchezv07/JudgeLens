@@ -1,0 +1,95 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-sans: "DM Sans", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+  --color-paper: #F7F6F3;
+  --color-ink: #18181A;
+  --color-muted: #6B6B6A;
+  --color-line: #E6E4DF;
+  --color-line-strong: #D1CEC7;
+  --color-accent: #1F6A4A;
+  --color-accent-soft: #E8F1EC;
+  --color-warm: #C9A24D;
+  --color-surface: #FFFFFF;
+  --color-surface-2: #FBFAF7;
+}
+
+@layer base {
+  html { scroll-behavior: smooth; }
+  body {
+    font-family: var(--font-sans);
+    background: var(--color-paper);
+    color: var(--color-ink);
+    -webkit-font-smoothing: antialiased;
+    margin: 0;
+  }
+  .dark {
+    --color-paper: #111213;
+    --color-ink: #ECEAE6;
+    --color-muted: #A3A29D;
+    --color-line: #2A2C2F;
+    --color-line-strong: #3A3D41;
+    --color-accent: #5FB88A;
+    --color-accent-soft: #182420;
+    --color-warm: #D6B46A;
+    --color-surface: #181A1C;
+    --color-surface-2: #1D1F22;
+  }
+  ::selection { background: #DCEADF; color: #123D2B; }
+  .dark ::selection { background: #234233; color: #D7EEE3; }
+}
+
+/* Dark-mode remaps for hardcoded utility colors used in components */
+.dark .bg-white { background-color: #181A1C !important; }
+.dark .bg-paper { background-color: #111213 !important; }
+.dark .bg-paper\/50 { background-color: rgba(29,31,34,0.7) !important; }
+.dark .bg-paper\/60 { background-color: rgba(29,31,34,0.8) !important; }
+.dark .bg-stone-50 { background-color: #1D1F22 !important; }
+.dark .bg-stone-100 { background-color: #24272A !important; }
+.dark .border-stone-200 { border-color: #3A3D41 !important; }
+.dark .border-stone-300 { border-color: #44474B !important; }
+.dark .text-stone-300 { color: #6A6D70 !important; }
+.dark .hover\:bg-stone-100:hover { background-color: #24272A !important; }
+.dark .hover\:bg-\[\#F3F2EE\]:hover { background-color: #202225 !important; }
+.dark .hover\:border-stone-400:hover { border-color: #6A6D70 !important; }
+.dark .text-\[\#3f3f3d\] { color: #CFCBC5 !important; }
+.dark .text-\[\#555\] { color: #A8A7A2 !important; }
+.dark .text-\[\#245C42\] { color: #8DD7B2 !important; }
+.dark .text-\[\#3E5E51\] { color: #8FC7A8 !important; }
+.dark .text-\[\#2F5A49\] { color: #9DD9BA !important; }
+.dark .text-\[\#557063\] { color: #9FB5A8 !important; }
+.dark .text-\[\#6B7C72\] { color: #9FB5A8 !important; }
+.dark .border-\[\#CFE0D7\] { border-color: #2E4A3D !important; }
+.dark .border-\[\#C9DACA\] { border-color: #2F4A3D !important; }
+.dark .bg-\[\#F5F9F7\] { background-color: #16201B !important; }
+.dark .bg-\[\#F4F8F5\] { background-color: #16201B !important; }
+.dark .bg-amber-50 { background-color: #2A2416 !important; }
+.dark .bg-amber-50\/40 { background-color: rgba(42,36,22,0.5) !important; }
+.dark .border-amber-200 { border-color: #5A4A24 !important; }
+.dark .border-amber-200\/70 { border-color: rgba(90,74,36,0.7) !important; }
+.dark .text-amber-700 { color: #E6C97A !important; }
+.dark .bg-red-50 { background-color: #2A1717 !important; }
+.dark .bg-red-50\/40 { background-color: rgba(42,23,23,0.5) !important; }
+.dark .border-red-100 { border-color: #4A2626 !important; }
+.dark .border-red-200 { border-color: #5A2C2C !important; }
+.dark .text-red-700 { color: #F2A19A !important; }
+.dark .bg-emerald-50\/40 { background-color: rgba(20,42,32,0.5) !important; }
+.dark .border-emerald-100 { border-color: #244235 !important; }
+.dark .text-emerald-700 { color: #8DD7B2 !important; }
+.dark .bg-sky-50\/30 { background-color: rgba(20,34,44,0.4) !important; }
+.dark .border-sky-100 { border-color: #243B4A !important; }
+.dark .placeholder\:text-\[\#A8A8A3\]::placeholder { color: #6F6F6C !important; }
+.dark .shadow-\[0_1px_2px_rgba\(0\,0\,0\,0\.04\)\] { box-shadow: 0 1px 2px rgba(0,0,0,0.3) !important; }
+
+@keyframes fade-up {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+.animate-fade-up { animation: fade-up 0.45s ease-out both; }
+.animate-spin-slow { animation: spin 1s linear infinite; }

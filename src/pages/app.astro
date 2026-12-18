@@ -1,0 +1,8 @@
+---
+import Layout from '@/layouts/Layout.astro';
+import Analyzer from '@/components/Analyzer';
+import { AWARDS } from '@/server/promptMap';
+---
+<Layout title="JudgeLens | Prueba la revisión de portafolio">
+  <Analyzer client:load awards={AWARDS} initialLang="es" />
+</Layout>
