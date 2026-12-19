@@ -31,24 +31,33 @@ type Preset = { label: string; value: string; note: string };
 const MODEL_PRESETS: Record<Provider, Preset[]> = {
   // Solo modelos NO marcados como deprecated/retired en la doc oficial.
   // Gemini: https://ai.google.dev/gemini-api/docs/deprecations
-  // (gemini-2.0-flash, gemini-2.5-flash, gemini-2.5-pro = deprecated -> excluidos)
+  // (gemini-4-argon, gemini-2.5-pro, gemini-2.5-flash, gemini-2.0-*, gemini-3-pro-preview,
+  //  gemini-3.1-flash-lite-preview = deprecated -> excluidos)
   gemini: [
-    { label: 'Gemini 2.5 Flash Lite (recomendado / recommended)', value: 'gemini-2.5-flash-lite', note: 'No deprecado (doc oficial). Rápido y económico. / Not deprecated (official docs). Fast and low cost.' },
-    { label: 'Gemini Flash (latest)', value: 'gemini-flash-latest', note: 'Alias estable, no deprecado. / Stable alias, not deprecated.' },
-    { label: 'Gemini Flash Lite (latest)', value: 'gemini-flash-lite-latest', note: 'Alias estable, no deprecado. / Stable alias, not deprecated.' },
+    { label: 'Gemini 4 Carbon (recomendado / recommended)', value: 'gemini-4-carbon', note: 'No deprecado. Reemplazo oficial de gemini-4-argon. / Not deprecated. Official replacement for gemini-4-argon.' },
+    { label: 'Gemini 4 Neon', value: 'gemini-4-neon', note: 'No deprecado. Recomendado para respuestas más rápidas. / Not deprecated. Recommended for faster responses.' },
+    { label: 'Gemini 4 Hydrogen', value: 'gemini-4-hydrogen', note: 'No deprecado (sin fecha de cierre anunciada). / Not deprecated (no shutdown date announced).' },
+    { label: 'Gemini Helium', value: 'gemini-helium', note: 'No deprecado (lanzado el 18/12/2026). / Not deprecated (released Dec 18, 2026).' },
+    { label: 'Gemini 3.8 Flash', value: 'gemini-3.8-flash', note: 'No deprecado. Reemplazo oficial de gemini-2.5-pro. / Not deprecated. Official replacement for gemini-2.5-pro.' },
+    { label: 'Gemini 3.6 Flash', value: 'gemini-3.6-flash', note: 'No deprecado. / Not deprecated.' },
+    { label: 'Gemini 3.5 Flash Lite', value: 'gemini-3.5-flash-lite', note: 'No deprecado. Rápido y económico. / Not deprecated. Fast and low cost.' },
+    { label: 'Gemini 3.1 Flash Lite', value: 'gemini-3.1-flash-lite', note: 'No deprecado, pero cierre el 7/5/2027 (reemplazo: gemini-3.5-flash-lite). / Not deprecated, but shuts down May 7, 2027 (replacement: gemini-3.5-flash-lite).' },
+    { label: 'Gemini 3.1 Pro (preview)', value: 'gemini-3.1-pro-preview', note: 'Preview, sin fecha de cierre anunciada. / Preview, no shutdown date announced.' },
+    { label: 'Gemini 2.5 Flash Lite', value: 'gemini-2.5-flash-lite', note: 'No deprecado, pero requiere uso previo de modelos Gemini 2.5. / Not deprecated, but requires prior Gemini 2.5 usage.' },
   ],
-  // OpenAI: https://platform.openai.com/docs/deprecations (modelos no listados como deprecated)
-  // Nota: los antiguos (gpt-4o, gpt-4.1, o1/o3/o4-mini, etc.) figuran como deprecated/shutdown.
+  // OpenAI: https://platform.openai.com/docs/deprecations
+  // (gpt-5-pro, o3-pro, gpt-4o, gpt-4.1, o1/o3/o4-mini, gpt-image-1* = deprecated/shutdown -> excluidos)
   openai: [
-    { label: 'GPT-6 Luna (recomendado / recommended)', value: 'gpt-6-luna', note: 'Modelo actual en el catálogo oficial; eficiente para tareas de alto volumen. / Current official catalog model; efficient for high-volume tasks.' },
-    { label: 'GPT-6.2 Sol', value: 'gpt-6.2-sol', note: 'Balance calidad/costo según catálogo oficial. / Quality/cost balance per official catalog.' },
+    { label: 'GPT-6.2 Sol (recomendado / recommended)', value: 'gpt-6.2-sol', note: 'Activo. Reemplazo oficial de gpt-5-pro y o3-pro. / Active. Official replacement for gpt-5-pro and o3-pro.' },
+    { label: 'GPT-6 Luna', value: 'gpt-6-luna', note: 'Eficiente para alto volumen. No verificado en la doc de deprecaciones. / Efficient for high volume. Not verified in the deprecations doc.' },
   ],
   // Anthropic: https://platform.claude.com/docs/en/about-claude/model-deprecations
-  // (sonnet-4-20250514, opus-4-0/4.1, 3.7/3.5/3 sonnet/haiku/opus = retired/deprecated -> excluidos)
+  // (claude 4.x anteriores, 3.7/3.5/3 sonnet/haiku/opus = retired/deprecated -> excluidos)
   claude: [
-    { label: 'Claude Haiku 4.5 (recomendado / recommended)', value: 'claude-haiku-4-5-20251001', note: 'Activo (no deprecado) según doc oficial. / Active (not deprecated) per official docs.' },
-    { label: 'Claude Sonnet 4.6', value: 'claude-sonnet-4-6', note: 'Activo según doc oficial. / Active per official docs.' },
-    { label: 'Claude Opus 4.6', value: 'claude-opus-4-6', note: 'Activo según doc oficial. / Active per official docs.' },
+    { label: 'Claude Haiku 5.5 (recomendado / recommended)', value: 'claude-haiku-5-5', note: 'Modelo actual, rápido y económico. / Current model, fast and low cost.' },
+    { label: 'Claude Sonnet 5.5', value: 'claude-sonnet-5-5', note: 'Modelo actual, balance calidad/costo. / Current model, quality/cost balance.' },
+    { label: 'Claude Opus 5.5', value: 'claude-opus-5-5', note: 'Modelo actual, mayor capacidad. / Current model, highest capability.' },
+    { label: 'Claude Fable 5.2', value: 'claude-fable-5-2', note: 'Modelo actual de nivel Mythos, con medidas de seguridad adicionales. / Current Mythos-tier model with additional safety measures.' },
   ],
 };
 
@@ -61,18 +70,45 @@ const DEFAULT_MODEL: Record<Provider, string> = {
 // Modelos retirados/deprecados (doc oficial) que no deben autoseleccionarse.
 const DEPRECATED_MODELS = new Set([
   // Gemini (https://ai.google.dev/gemini-api/docs/deprecations)
+  'gemini-4-argon',
+  'gemini-3-pro-preview',
+  'gemini-3.1-flash-lite-preview',
+  'gemini-2.5-pro',
+  'gemini-2.5-pro-preview-03-25',
+  'gemini-2.5-pro-preview-05-06',
+  'gemini-2.5-pro-preview-06-05',
+  'gemini-2.5-computer-use-preview-10-2025',
+  'gemini-2.5-flash',
+  'gemini-2.5-flash-preview-05-20',
+  'gemini-2.5-flash-preview-09-2025',
+  'gemini-2.5-flash-lite-preview-09-2025',
+  'gemini-2.0-flash',
+  'gemini-2.0-flash-001',
+  'gemini-2.0-flash-lite',
+  'gemini-2.0-flash-lite-001',
+  'gemini-2.0-flash-lite-preview',
+  'gemini-2.0-flash-lite-preview-02-05',
+  // Gemini antiguos (no aparecen en el documento, pero son de generaciones anteriores)
   'gemini-1.5-pro',
   'gemini-1.5-flash',
   'gemini-1.5-pro-latest',
   'gemini-1.5-flash-latest',
   'gemini-pro',
-  'gemini-2.0-flash',
-  'gemini-2.0-flash-001',
-  'gemini-2.0-flash-lite',
-  'gemini-2.0-flash-lite-001',
-  'gemini-2.5-flash',
-  'gemini-2.5-pro',
   // OpenAI (https://platform.openai.com/docs/deprecations)
+  'gpt-5-pro',
+  'gpt-5-pro-2025-10-06',
+  'o3-pro',
+  'o3-pro-2025-06-10',
+  'gpt-3.5-turbo-1106',
+  'gpt-image-1-mini',
+  'gpt-image-1.5',
+  'chatgpt-image-latest',
+  'sora-2',
+  'sora-2-pro',
+  'sora-2-2025-10-06',
+  'sora-2-2025-12-08',
+  'sora-2-pro-2025-10-06',
+  // OpenAI que ya tenías (no pude confirmarlos individualmente en la doc)
   'gpt-4o',
   'gpt-4o-mini',
   'gpt-4.1',
@@ -83,7 +119,6 @@ const DEPRECATED_MODELS = new Set([
   'o1-pro',
   'o3',
   'o3-mini',
-  'o3-pro',
   'o4-mini',
   // Anthropic (https://platform.claude.com/docs/en/about-claude/model-deprecations)
   'claude-sonnet-4-20250514',
