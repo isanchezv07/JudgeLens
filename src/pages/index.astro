@@ -1,4 +1,7 @@
 ---
+const cookieLang = Astro.cookies.get('lang')?.value;
+const accept = (Astro.request.headers.get('accept-language') || '').toLowerCase();
+const detectedLang = (cookieLang === 'es' || cookieLang === 'en') ? cookieLang : (accept.startsWith('en') ? 'en' : 'es');
 import Layout from '@/layouts/Layout.astro';
 import Landing from '@/components/Landing';
 
@@ -32,8 +35,8 @@ const faqStructuredData = {
 <Layout
   title="Análisis de portafolios FTC con IA para equipos | JudgeLens"
   description="Analiza tu portafolio FTC con IA: sube tu PDF, elige premio y recibe feedback claro sin guardar tu API key."
-  lang="es"
+  lang={detectedLang}
   structuredData={faqStructuredData}
 >
-  <Landing client:idle />
+  <Landing client:idle initialLang={detectedLang} />
 </Layout>

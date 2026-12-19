@@ -1,0 +1,15 @@
+---
+const cookieLang = Astro.cookies.get('lang')?.value;
+const accept = (Astro.request.headers.get('accept-language') || '').toLowerCase();
+const detectedLang = (cookieLang === 'es' || cookieLang === 'en') ? cookieLang : (accept.startsWith('en') ? 'en' : 'es');
+import Layout from '@/layouts/Layout.astro';
+import NotFound from '@/components/NotFound';
+---
+<Layout
+  title="404 | JudgeLens"
+  description="La página que buscas no existe en JudgeLens."
+  lang={detectedLang}
+  noindex={true}
+>
+  <NotFound client:load initialLang={detectedLang} />
+</Layout>

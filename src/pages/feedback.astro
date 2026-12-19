@@ -1,11 +1,14 @@
 ---
+const cookieLang = Astro.cookies.get('lang')?.value;
+const accept = (Astro.request.headers.get('accept-language') || '').toLowerCase();
+const detectedLang = (cookieLang === 'es' || cookieLang === 'en') ? cookieLang : (accept.startsWith('en') ? 'en' : 'es');
 import Layout from '@/layouts/Layout.astro';
 import FeedbackForm from '@/components/FeedbackForm';
 ---
 <Layout
   title="Enviar feedback | JudgeLens"
   description="Comparte ideas, errores o sugerencias para mejorar JudgeLens y su análisis de portafolios FTC con IA."
-  lang="es"
+  lang={detectedLang}
 >
-  <FeedbackForm client:idle />
+  <FeedbackForm client:idle initialLang={detectedLang} />
 </Layout>

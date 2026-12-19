@@ -2,11 +2,14 @@
 import Layout from '@/layouts/Layout.astro';
 import Analyzer from '@/components/Analyzer';
 import { AWARDS } from '@/server/promptMap';
+const cookieLang = Astro.cookies.get('lang')?.value;
+const accept = (Astro.request.headers.get('accept-language') || '').toLowerCase();
+const detectedLang = (cookieLang === 'es' || cookieLang === 'en') ? cookieLang : (accept.startsWith('en') ? 'en' : 'es');
 ---
 <Layout
   title="Analizar portafolio FTC con IA | JudgeLens"
   description="Sube tu portafolio FTC en PDF, elige premio y nivel, y usa tu API key para recibir feedback con IA. No guardamos tu key ni tu PDF."
-  lang="es"
+  lang={detectedLang}
 >
-  <Analyzer client:load awards={AWARDS} initialLang="es" />
+  <Analyzer client:load awards={AWARDS} initialLang={detectedLang} />
 </Layout>

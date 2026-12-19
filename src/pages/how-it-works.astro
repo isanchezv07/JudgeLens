@@ -1,11 +1,14 @@
 ---
+const cookieLang = Astro.cookies.get('lang')?.value;
+const accept = (Astro.request.headers.get('accept-language') || '').toLowerCase();
+const detectedLang = (cookieLang === 'es' || cookieLang === 'en') ? cookieLang : (accept.startsWith('en') ? 'en' : 'es');
 import Layout from '@/layouts/Layout.astro';
 import HowItWorks from '@/components/HowItWorks';
 ---
 <Layout
   title="Cómo funciona el análisis FTC | JudgeLens"
   description="Ve cómo JudgeLens analiza tu portafolio FTC: subes tu PDF, eliges IA y recibes feedback. Sin guardar tu API key ni tu PDF."
-  lang="es"
+  lang={detectedLang}
 >
-  <HowItWorks client:idle />
+  <HowItWorks client:idle initialLang={detectedLang} />
 </Layout>

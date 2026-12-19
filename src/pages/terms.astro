@@ -1,12 +1,15 @@
 ---
+const cookieLang = Astro.cookies.get('lang')?.value;
+const accept = (Astro.request.headers.get('accept-language') || '').toLowerCase();
+const detectedLang = (cookieLang === 'es' || cookieLang === 'en') ? cookieLang : (accept.startsWith('en') ? 'en' : 'es');
 import Layout from '@/layouts/Layout.astro';
 import Terms from '@/components/Terms';
 ---
 <Layout
   title="Términos y privacidad | JudgeLens"
   description="Conoce los términos y privacidad de JudgeLens, herramienta no oficial para revisar portafolios FTC con IA sin guardar tu PDF."
-  lang="es"
+  lang={detectedLang}
   type="article"
 >
-  <Terms client:idle />
+  <Terms client:idle initialLang={detectedLang} />
 </Layout>

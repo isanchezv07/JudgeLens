@@ -3,6 +3,7 @@ import type { Lang } from '@/i18n';
 export default function LanguageToggle({ lang, onChange }: { lang: Lang; onChange: (l: Lang) => void }) {
   function set(next: Lang) {
     try { localStorage.setItem('lang', next); } catch {}
+    try { document.cookie = `lang=${next};path=/;max-age=31536000;samesite=lax`; } catch {}
     document.documentElement.lang = next;
     onChange(next);
   }

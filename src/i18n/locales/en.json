@@ -597,7 +597,18 @@
     "confirmCostTitle": "Important: your API usage",
     "confirmCostBody": "JudgeLens does not know or control what your provider charges. The analysis sends the full PDF and prompt to the AI, so it will consume tokens/credits from your account depending on the model and portfolio size. Check your provider's pricing before continuing.",
     "confirmAccept": "I accept and analyze",
-    "confirmCancel": "Cancel"
+    "confirmCancel": "Cancel",
+    "export": "Export",
+    "exportHint": "Save or share your feedback",
+    "exportPdf": "PDF",
+    "exportTxt": "TXT",
+    "exportMd": "Markdown",
+    "exportJson": "JSON",
+    "exportCsv": "CSV",
+    "exportHtml": "HTML",
+    "exportCopy": "Copy",
+    "exportCopied": "Copied!",
+    "exportPrintTitle": "JudgeLens portfolio feedback"
   },
   "feedback": {
     "eyebrow": "Feedback",

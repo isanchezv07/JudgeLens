@@ -1,19 +1,11 @@
 import { useEffect, useState } from 'react';
 import { getT, type Lang } from '@/i18n';
-import LanguageToggle from './LanguageToggle';
+import SiteHeader from './SiteHeader';
 
 const ACCESS_KEY = import.meta.env.PUBLIC_WEB3FORMS_KEY || '';
 
-export default function FeedbackForm() {
-  const [lang, setLang] = useState<Lang>('es');
-  const t = getT(lang);
-
-  const [name, setName] = useState('');
-  const [email, setEmail] = useState('');
-  const [category, setCategory] = useState('ai');
-  const [message, setMessage] = useState('');
-  const [status, setStatus] = useState<'idle' | 'loading' | 'success' | 'error'>('idle');
-  const [error, setError] = useState('');
+export default function FeedbackForm({ initialLang = 'es' }: { initialLang?: Lang } = {}) {
+  const [lang, setLang] = useState<Lang>(initialLang);
 
   useEffect(() => {
     try {
@@ -25,11 +17,17 @@ export default function FeedbackForm() {
       }
     } catch {}
   }, []);
+  const t = getT(lang);
 
-  function toggleTheme() {
-    const dark = document.documentElement.classList.toggle('dark');
-    try { localStorage.setItem('theme', dark ? 'dark' : 'light'); } catch {}
-  }
+  const [name, setName] = useState('');
+  const [email, setEmail] = useState('');
+  const [category, setCategory] = useState('ai');
+  const [message, setMessage] = useState('');
+  const [status, setStatus] = useState<'idle' | 'loading' | 'success' | 'error'>('idle');
+  const [error, setError] = useState('');
+
+
+
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -72,29 +70,8 @@ export default function FeedbackForm() {
 
   return (
     <div className="min-h-screen bg-paper text-ink dark:bg-[#111213] dark:text-[#ECEAE6]">
-      <main className="mx-auto max-w-[920px] px-5 py-6 sm:px-8 sm:py-8 lg:px-10">
-        <nav className="mb-12 flex items-center justify-between gap-4 border-b border-line pb-5">
-          <div className="flex items-center gap-3">
-            <a href="/" className="flex items-center gap-3">
-              <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-ink text-[11px] font-bold tracking-[0.08em] text-paper px-1">JL</div>
-              <div className="hidden sm:flex flex-col leading-none">
-                <span className="text-[14px] font-semibold tracking-[-0.01em] text-ink">{(t.nav as any).brand || 'JudgeLens'}</span>
-                <span className="font-mono text-[10px] tracking-[0.14em] text-muted uppercase mt-1">{t.nav.tool}</span>
-              </div>
-            </a>
-          </div>
-          <div className="flex items-center gap-2">
-            <a href="/" className="hidden sm:inline-flex items-center rounded-xl px-3 py-2.5 text-[13px] font-medium text-muted hover:text-ink transition">{t.nav.home}</a>
-            <a href="/how-it-works" className="hidden md:inline-flex items-center rounded-xl px-3 py-2.5 text-[13px] font-medium text-muted hover:text-ink transition">{(t.nav as any).howItWorks || 'How it works'}</a>
-            <a href="/app" className="inline-flex items-center rounded-xl px-3 py-2.5 text-[13px] font-medium text-muted hover:text-ink transition">{t.nav.try}</a>
-            <a href="/terms" className="hidden lg:inline-flex items-center rounded-xl px-3 py-2.5 text-[13px] font-medium text-muted hover:text-ink transition">{(t.nav as any).terms || 'Terms'}</a>
-            <LanguageToggle lang={lang} onChange={setLang} />
-            <button type="button" onClick={toggleTheme} className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-line-strong bg-white text-muted transition hover:text-ink hover:border-stone-400" aria-label="Toggle theme" title="Theme">
-              <svg className="hidden h-[18px] w-[18px] dark:block" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><circle cx="12" cy="12" r="4"/><path d="M12 2v2.5M12 19.5V22M4.22 4.22l1.77 1.77M17.01 17.01l1.77 1.77M2 12h2.5M19.5 12H22M4.22 19.78l1.77-1.77M17.01 6.99l1.77-1.77"/></svg>
-              <svg className="block h-[18px] w-[18px] dark:hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="M21 12.79A9 9 0 1 1 11.21 3c.2 0 .4 0 .6.02A7 7 0 0 0 21 12.17c0 .21.01.41 0 .62Z"/></svg>
-            </button>
-          </div>
-        </nav>
+      <main className="mx-auto max-w-[1200px] px-5 py-6 sm:px-8 sm:py-8 lg:px-10">
+        <SiteHeader lang={lang} onLangChange={setLang} active="feedback" />
 
         <header className="mb-8 max-w-2xl">
           <p className="font-mono text-[11px] tracking-[0.18em] text-muted uppercase mb-3">{t.feedback.eyebrow}</p>

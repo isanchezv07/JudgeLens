@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { getT, type Lang } from '@/i18n';
-import LanguageToggle from './LanguageToggle';
+import SiteHeader from './SiteHeader';
 
 type Provider = 'gemini' | 'openai' | 'claude';
 type EventLevel = 'A' | 'B' | 'C';
@@ -43,7 +43,6 @@ const MODEL_PRESETS: Record<Provider, Preset[]> = {
     { label: 'Gemini 3.5 Flash Lite', value: 'gemini-3.5-flash-lite', note: 'No deprecado. Rápido y económico. / Not deprecated. Fast and low cost.' },
     { label: 'Gemini 3.1 Flash Lite', value: 'gemini-3.1-flash-lite', note: 'No deprecado, pero cierre el 7/5/2027 (reemplazo: gemini-3.5-flash-lite). / Not deprecated, but shuts down May 7, 2027 (replacement: gemini-3.5-flash-lite).' },
     { label: 'Gemini 3.1 Pro (preview)', value: 'gemini-3.1-pro-preview', note: 'Preview, sin fecha de cierre anunciada. / Preview, no shutdown date announced.' },
-    { label: 'Gemini 2.5 Flash Lite', value: 'gemini-2.5-flash-lite', note: 'No deprecado, pero requiere uso previo de modelos Gemini 2.5. / Not deprecated, but requires prior Gemini 2.5 usage.' },
   ],
   // OpenAI: https://platform.openai.com/docs/deprecations
   // (gpt-5-pro, o3-pro, gpt-4o, gpt-4.1, o1/o3/o4-mini, gpt-image-1* = deprecated/shutdown -> excluidos)
@@ -62,7 +61,7 @@ const MODEL_PRESETS: Record<Provider, Preset[]> = {
 };
 
 const DEFAULT_MODEL: Record<Provider, string> = {
-  gemini: 'gemini-2.5-flash-lite',
+  gemini: 'gemini-3.5-flash-lite',
   openai: 'gpt-6-luna',
   claude: 'claude-haiku-4-5-20251001',
 };
@@ -82,6 +81,7 @@ const DEPRECATED_MODELS = new Set([
   'gemini-2.5-flash-preview-05-20',
   'gemini-2.5-flash-preview-09-2025',
   'gemini-2.5-flash-lite-preview-09-2025',
+  'gemini-2.5-flash-lite',
   'gemini-2.0-flash',
   'gemini-2.0-flash-001',
   'gemini-2.0-flash-lite',
@@ -186,9 +186,293 @@ function ListBlock({ title, items, empty, tone }: { title: string; items: string
   );
 }
 
+
+function safeFilename(s: string) {
+  return (s || 'report').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '').slice(0, 60) || 'report';
+}
+
+function downloadBlob(filename: string, content: string, mime: string) {
+  const blob = new Blob([content], { type: mime });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+}
+
+function buildReportData(result: AnalysisResult, awardType: string, lang: Lang) {
+  const rawQ: any = (result as any)?.judge_questions;
+  const questions: Array<Record<string, string>> = Array.isArray(rawQ)
+    ? rawQ
+    : (rawQ && typeof rawQ === 'object')
+      ? Object.entries(rawQ).flatMap(([cat, items]) => (Array.isArray(items) ? items : []).map((q: any) => ({ ...q, _category: q?.judge_profile || cat })))
+      : [];
+  const suggestions = Object.entries(result?.suggestions || {})
+    .filter(([, v]) => Array.isArray(v) && (v as any[]).length)
+    .flatMap(([category, items]) => (items as Array<Record<string, string>>).map((item) => ({ category, ...item })));
+  const critical = [...(result?.critical_missing || []), ...(result?.rule_violations || [])];
+  return {
+    meta: {
+      tool: 'JudgeLens',
+      award: result.award_requested || awardType,
+      eventLevel: (result as any).event_level || '',
+      score: result.score ?? '',
+      verdict: result.verdict || '',
+      generatedAt: new Date().toISOString(),
+      pages: result.portfolio_compliance?.page_limit || '',
+      coverage: result.portfolio_compliance?.content_coverage || '',
+      evidence: result.portfolio_compliance?.evidence_quality || '',
+      language: lang,
+    },
+    analysis: result.analysis || '',
+    gap: (result as any).unified_gap || (result as any).gap || '',
+    strengths: result?.strengths || [],
+    critical,
+    nextActions: result?.next_actions || [],
+    suggestions,
+    questions,
+  };
+}
+
+function reportAsText(r: ReturnType<typeof buildReportData>, labels: Record<string, string>) {
+  const L = (k: string, fallback: string) => labels[k] || fallback;
+  const line = '-'.repeat(60);
+  const out: string[] = [];
+  out.push(`JUDGELENS - ${L('exportPrintTitle','Portfolio feedback')}`);
+  out.push(line);
+  out.push(`${L('awardEvaluated','Award')}: ${r.meta.award}`);
+  if (r.meta.eventLevel) out.push(`${L('eventLevel','Level')}: ${r.meta.eventLevel}`);
+  out.push(`${L('score','Score')}: ${r.meta.score}/100`);
+  out.push(`${L('statusReady','Verdict')}: ${r.meta.verdict}`);
+  out.push(`${L('pages','Pages')}: ${r.meta.pages}`);
+  out.push(`${L('coverage','Coverage')}: ${r.meta.coverage}`);
+  out.push(`${L('evidence','Evidence')}: ${r.meta.evidence}`);
+  out.push(`${L('generatedAt','Generated')}: ${r.meta.generatedAt}`);
+  out.push('');
+  out.push(`${L('analysis','Analysis')}`);
+  out.push(line);
+  out.push(r.analysis || '-');
+  out.push('');
+  out.push(`${L('gap','Gap')}`);
+  out.push(line);
+  out.push(r.gap || '-');
+  const section = (title: string, items: string[]) => {
+    out.push('');
+    out.push(title);
+    out.push(line);
+    if (!items.length) out.push('-');
+    else items.forEach((it, i) => out.push(`${i + 1}. ${it}`));
+  };
+  section(L('strengths','Strengths'), r.strengths);
+  section(L('critical','Critical missing'), r.critical);
+  section(L('nextActions','Next actions'), r.nextActions);
+  out.push('');
+  out.push(L('suggestions','Suggestions'));
+  out.push(line);
+  if (!r.suggestions.length) out.push('-');
+  else r.suggestions.forEach((s, i) => {
+    const issue = s.issue || s.suggested_portfolio_change || L('suggestion','Suggestion');
+    out.push(`${i + 1}. [${(s.category || '').replace(/_/g,' ')}] ${issue}`);
+    const change = s.suggested_portfolio_change || s.suggestion || '';
+    const why = s.why_it_matters_for_judges || s.why || '';
+    const how = s.how_to_do_it_without_inventing_information || '';
+    if (change) out.push(`   - ${L('suggestedChange','Suggested change') } ${change}`);
+    if (why) out.push(`   - ${L('why','Why') } ${why}`);
+    if (how) out.push(`   - ${L('how','How') } ${how}`);
+  });
+  out.push('');
+  out.push(L('questions','Judge questions'));
+  out.push(line);
+  if (!r.questions.length) out.push('-');
+  else r.questions.forEach((q, i) => {
+    const cat = (q as any).judge_profile || (q as any)._category || '';
+    const lvl = (q as any).dificult_level || (q as any).difficulty_level || '';
+    const meta = [cat, lvl].filter(Boolean).join(' / ');
+    out.push(`${i + 1}. ${q.question || ''}${meta ? ` (${meta})` : ''}`);
+    if (q.what_the_judge_is_testing) out.push(`   - ${L('whatTests','What it tests')} ${q.what_the_judge_is_testing}`);
+    if (q.suggested_answer_strategy) out.push(`   - ${L('strategy','Strategy')} ${q.suggested_answer_strategy}`);
+  });
+  return out.join('\n');
+}
+
+function reportAsMarkdown(r: ReturnType<typeof buildReportData>, labels: Record<string, string>) {
+  const L = (k: string, fallback: string) => labels[k] || fallback;
+  const out: string[] = [];
+  out.push(`# JudgeLens — ${L('exportPrintTitle','Portfolio feedback')}`);
+  out.push('');
+  out.push(`- **${L('awardEvaluated','Award')}:** ${r.meta.award}`);
+  if (r.meta.eventLevel) out.push(`- **${L('eventLevel','Level')}:** ${r.meta.eventLevel}`);
+  out.push(`- **${L('score','Score')}:** ${r.meta.score}/100`);
+  out.push(`- **${L('statusReady','Verdict')}:** ${r.meta.verdict}`);
+  out.push(`- **${L('pages','Pages')}:** ${r.meta.pages}`);
+  out.push(`- **${L('coverage','Coverage')}:** ${r.meta.coverage}`);
+  out.push(`- **${L('evidence','Evidence')}:** ${r.meta.evidence}`);
+  out.push(`- **${L('generatedAt','Generated')}:** ${r.meta.generatedAt}`);
+  out.push('');
+  out.push(`## ${L('analysis','Analysis')}`);
+  out.push(r.analysis || '_-_' );
+  out.push('');
+  out.push(`## ${L('gap','Gap')}`);
+  out.push(r.gap || '_-_' );
+  const section = (title: string, items: string[]) => {
+    out.push('');
+    out.push(`## ${title}`);
+    if (!items.length) out.push('- _-_' );
+    else items.forEach((it) => out.push(`- ${it}`));
+  };
+  section(L('strengths','Strengths'), r.strengths);
+  section(L('critical','Critical missing'), r.critical);
+  section(L('nextActions','Next actions'), r.nextActions);
+  out.push('');
+  out.push(`## ${L('suggestions','Suggestions')}`);
+  if (!r.suggestions.length) out.push('- _-_' );
+  else r.suggestions.forEach((s, i) => {
+    const issue = s.issue || s.suggested_portfolio_change || L('suggestion','Suggestion');
+    out.push(`### ${i + 1}. ${issue}`);
+    out.push(`- **Category:** ${(s.category || '').replace(/_/g,' ')}`);
+    const change = s.suggested_portfolio_change || s.suggestion || '';
+    const why = s.why_it_matters_for_judges || s.why || '';
+    const how = s.how_to_do_it_without_inventing_information || '';
+    if (change) out.push(`- **${L('suggestedChange','Suggested change')}** ${change}`);
+    if (why) out.push(`- **${L('why','Why')}** ${why}`);
+    if (how) out.push(`- **${L('how','How')}** ${how}`);
+    out.push('');
+  });
+  out.push(`## ${L('questions','Judge questions')}`);
+  if (!r.questions.length) out.push('- _-_' );
+  else r.questions.forEach((q, i) => {
+    const cat = (q as any).judge_profile || (q as any)._category || '';
+    const lvl = (q as any).dificult_level || (q as any).difficulty_level || '';
+    const meta = [cat, lvl].filter(Boolean).join(' / ');
+    out.push(`${i + 1}. **${q.question || ''}**${meta ? ` _(${meta})_` : ''}`);
+    if (q.what_the_judge_is_testing) out.push(`   - ${L('whatTests','What it tests')} ${q.what_the_judge_is_testing}`);
+    if (q.suggested_answer_strategy) out.push(`   - ${L('strategy','Strategy')} ${q.suggested_answer_strategy}`);
+  });
+  return out.join('\n');
+}
+
+function escapeHtml(s: string) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function reportAsHtml(r: ReturnType<typeof buildReportData>, labels: Record<string, string>) {
+  const L = (k: string, fallback: string) => labels[k] || fallback;
+  const li = (items: string[]) => items.length ? `<ul>${items.map(i=>`<li>${escapeHtml(i)}</li>`).join('')}</ul>` : `<p class="muted">-</p>`;
+  const sugg = r.suggestions.map((s, i) => {
+    const issue = s.issue || s.suggested_portfolio_change || L('suggestion','Suggestion');
+    const change = s.suggested_portfolio_change || s.suggestion || '';
+    const why = s.why_it_matters_for_judges || s.why || '';
+    const how = s.how_to_do_it_without_inventing_information || '';
+    return `<div class="card"><div class="tag">${escapeHtml((s.category||'').replace(/_/g,' '))}</div><h3>${i+1}. ${escapeHtml(issue)}</h3>
+      ${change?`<p><strong>${escapeHtml(L('suggestedChange','Suggested change'))}</strong> ${escapeHtml(change)}</p>`:''}
+      ${why?`<p class="muted"><strong>${escapeHtml(L('why','Why'))}</strong> ${escapeHtml(why)}</p>`:''}
+      ${how?`<p class="muted"><strong>${escapeHtml(L('how','How'))}</strong> ${escapeHtml(how)}</p>`:''}</div>`;
+  }).join('');
+  const qs = r.questions.map((q, i) => {
+    const cat = (q as any).judge_profile || (q as any)._category || '';
+    const lvl = (q as any).dificult_level || (q as any).difficulty_level || '';
+    const meta = [cat, lvl].filter(Boolean).join(' / ');
+    return `<div class="card"><div class="meta">${escapeHtml(meta)}</div><h3>${i+1}. ${escapeHtml(q.question||'')}</h3>
+      ${q.what_the_judge_is_testing?`<p class="muted"><strong>${escapeHtml(L('whatTests','What it tests'))}</strong> ${escapeHtml(q.what_the_judge_is_testing)}</p>`:''}
+      ${q.suggested_answer_strategy?`<p class="good"><strong>${escapeHtml(L('strategy','Strategy'))}</strong> ${escapeHtml(q.suggested_answer_strategy)}</p>`:''}</div>`;
+  }).join('');
+  return `<!doctype html><html lang="${escapeHtml(r.meta.language||'en')}"><head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <title>JudgeLens - ${escapeHtml(r.meta.award)}</title>
+  <style>
+    :root{--ink:#18181A;--muted:#5f5f5d;--line:#e6e4df;--paper:#F7F6F3;--accent:#1F6A4A;--soft:#F3F2EE;}
+    *{box-sizing:border-box} body{margin:0;font-family:ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;color:var(--ink);background:#fff;line-height:1.6}
+    .wrap{max-width:980px;margin:0 auto;padding:32px 24px 48px}
+    .brand{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin-bottom:8px}
+    h1{font-size:32px;line-height:1.15;margin:0 0 8px;letter-spacing:-.02em}
+    .sub{color:var(--muted);margin:0 0 24px}
+    .grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:20px 0}
+    .stat{border:1px solid var(--line);border-radius:14px;padding:14px;background:#fff}
+    .stat .k{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:6px}
+    .stat .v{font-size:15px;font-weight:600}
+    .score{font-size:44px;font-weight:700;color:var(--accent);line-height:1}
+    .section{margin-top:28px}
+    .section h2{font-size:14px;margin:0 0 10px;letter-spacing:-.01em}
+    .panel{border:1px solid var(--line);border-radius:16px;padding:18px;background:#fff}
+    .card{border:1px solid var(--line);border-radius:12px;padding:14px;margin:10px 0;background:#FCFCFA}
+    .card h3{margin:0 0 6px;font-size:14px}
+    .card p{margin:6px 0;font-size:13px}
+    .muted{color:var(--muted)} .good{color:#2F5A49}
+    .tag,.meta{display:inline-block;font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);border:1px solid var(--line);border-radius:6px;padding:3px 7px;margin-bottom:8px;background:#fff}
+    ul{margin:8px 0 0 20px;padding:0} li{margin:6px 0;font-size:14px}
+    .two{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+    @media (max-width:800px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.two{grid-template-columns:1fr}}
+    @media print{body{background:#fff}.wrap{padding:0;max-width:none}.card,.panel,.stat{break-inside:avoid} a{color:inherit}}
+  </style></head><body><div class="wrap">
+    <div class="brand">JudgeLens</div>
+    <h1>${escapeHtml(L('exportPrintTitle','Portfolio feedback'))}</h1>
+    <p class="sub">${escapeHtml(r.meta.award)}${r.meta.eventLevel?` · ${escapeHtml(r.meta.eventLevel)}`:''} · ${escapeHtml(r.meta.generatedAt)}</p>
+    <div class="grid">
+      <div class="stat"><div class="k">${escapeHtml(L('score','Score'))}</div><div class="score">${escapeHtml(String(r.meta.score))}<span style="font-size:18px;color:var(--muted);font-weight:500">/100</span></div></div>
+      <div class="stat"><div class="k">${escapeHtml(L('statusReady','Verdict'))}</div><div class="v">${escapeHtml(r.meta.verdict)}</div></div>
+      <div class="stat"><div class="k">${escapeHtml(L('coverage','Coverage'))}</div><div class="v">${escapeHtml(r.meta.coverage||'-')}</div></div>
+      <div class="stat"><div class="k">${escapeHtml(L('evidence','Evidence'))}</div><div class="v">${escapeHtml(r.meta.evidence||'-')}</div></div>
+    </div>
+    <div class="section"><h2>${escapeHtml(L('analysis','Analysis'))}</h2><div class="panel"><p style="margin:0;white-space:pre-wrap">${escapeHtml(r.analysis||'-')}</p></div></div>
+    <div class="section"><h2>${escapeHtml(L('gap','Gap'))}</h2><div class="panel" style="background:#FFFCF5;border-color:#EFE3BF"><p style="margin:0;white-space:pre-wrap">${escapeHtml(r.gap||'-')}</p></div></div>
+    <div class="section two">
+      <div><h2>${escapeHtml(L('strengths','Strengths'))}</h2><div class="panel">${li(r.strengths)}</div></div>
+      <div><h2>${escapeHtml(L('critical','Critical missing'))}</h2><div class="panel">${li(r.critical)}</div></div>
+    </div>
+    <div class="section"><h2>${escapeHtml(L('nextActions','Next actions'))}</h2><div class="panel">${li(r.nextActions)}</div></div>
+    <div class="section"><h2>${escapeHtml(L('suggestions','Suggestions'))}</h2>${sugg || '<div class="panel"><p class="muted">-</p></div>'}</div>
+    <div class="section"><h2>${escapeHtml(L('questions','Judge questions'))}</h2>${qs || '<div class="panel"><p class="muted">-</p></div>'}</div>
+  </div></body></html>`;
+}
+
+function reportAsCsv(r: ReturnType<typeof buildReportData>, labels: Record<string, string>) {
+  const L = (k: string, fallback: string) => labels[k] || fallback;
+  const rows: string[][] = [['section','field','value']];
+  const push = (section: string, field: string, value: string) => rows.push([section, field, value]);
+  push('meta', L('awardEvaluated','Award'), r.meta.award);
+  push('meta', L('eventLevel','Level'), r.meta.eventLevel);
+  push('meta', L('score','Score'), String(r.meta.score));
+  push('meta', 'verdict', r.meta.verdict);
+  push('meta', L('pages','Pages'), r.meta.pages);
+  push('meta', L('coverage','Coverage'), r.meta.coverage);
+  push('meta', L('evidence','Evidence'), r.meta.evidence);
+  push('meta', 'generatedAt', r.meta.generatedAt);
+  push('analysis', L('analysis','Analysis'), r.analysis);
+  push('gap', L('gap','Gap'), r.gap);
+  r.strengths.forEach((v, i) => push('strengths', String(i+1), v));
+  r.critical.forEach((v, i) => push('critical', String(i+1), v));
+  r.nextActions.forEach((v, i) => push('next_actions', String(i+1), v));
+  r.suggestions.forEach((s, i) => {
+    const n = String(i+1);
+    push('suggestions', `${n}.category`, s.category || '');
+    push('suggestions', `${n}.issue`, s.issue || '');
+    push('suggestions', `${n}.suggested_change`, s.suggested_portfolio_change || s.suggestion || '');
+    push('suggestions', `${n}.why`, s.why_it_matters_for_judges || s.why || '');
+    push('suggestions', `${n}.how`, s.how_to_do_it_without_inventing_information || '');
+  });
+  r.questions.forEach((q, i) => {
+    const n = String(i+1);
+    push('questions', `${n}.category`, (q as any).judge_profile || (q as any)._category || '');
+    push('questions', `${n}.level`, (q as any).dificult_level || (q as any).difficulty_level || '');
+    push('questions', `${n}.question`, q.question || '');
+    push('questions', `${n}.tests`, q.what_the_judge_is_testing || '');
+    push('questions', `${n}.strategy`, q.suggested_answer_strategy || '');
+  });
+  const esc = (v: string) => `"${String(v ?? '').replace(/"/g,'""').replace(/\r?\n/g,' ')}"`;
+  return rows.map(row => row.map(esc).join(',')).join('\n');
+}
 export default function Analyzer({ awards, initialLang }: Props) {
   const [lang, setLang] = useState<Lang>(initialLang);
   const t = getT(lang);
+
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem('lang');
+      if (saved === 'es' || saved === 'en') setLang(saved);
+    } catch {}
+  }, []);
 
   const [provider, setProvider] = useState<Provider>('gemini');
   const [apiKey, setApiKey] = useState('');
@@ -211,12 +495,7 @@ export default function Analyzer({ awards, initialLang }: Props) {
 
   const canSubmit = !!file && !!apiKey.trim() && !loading;
 
-  useEffect(() => {
-    try {
-      const saved = localStorage.getItem('lang');
-      if (saved === 'es' || saved === 'en') setLang(saved);
-    } catch {}
-  }, []);
+
 
   useEffect(() => {
     try {
@@ -351,13 +630,88 @@ export default function Analyzer({ awards, initialLang }: Props) {
       ? Object.entries(rawQ).flatMap(([cat, items]) => (Array.isArray(items) ? items : []).map((q: any) => ({ ...q, _category: q?.judge_profile || cat })))
       : [];
   const selectedPreset = MODEL_PRESETS[provider].find((p) => p.value === modelPreset);
+  const [copied, setCopied] = useState(false);
 
   const providerHint = provider === 'gemini' ? t.app.providerHint_gemini : provider === 'openai' ? t.app.providerHint_openai : t.app.providerHint_claude;
   const keyPlaceholder = provider === 'gemini' ? 'AQ.x...' : provider === 'claude' ? 'sk-ant-...' : 'sk-...';
 
+  function exportBaseName() {
+    const award = (result?.award_requested || awardType || 'portfolio').toString();
+    const date = new Date().toISOString().slice(0, 10);
+    return `judgelens-${safeFilename(award)}-${date}`;
+  }
+
+  function getReport() {
+    if (!result) return null;
+    return buildReportData(result, awardType, lang);
+  }
+
+  function handleExport(format: 'txt' | 'md' | 'json' | 'csv' | 'html' | 'pdf') {
+    const report = getReport();
+    if (!report) return;
+    const labels = (t.app as any) as Record<string, string>;
+    const base = exportBaseName();
+    if (format === 'json') {
+      downloadBlob(`${base}.json`, JSON.stringify(result, null, 2), 'application/json;charset=utf-8');
+      return;
+    }
+    if (format === 'txt') {
+      downloadBlob(`${base}.txt`, reportAsText(report, labels), 'text/plain;charset=utf-8');
+      return;
+    }
+    if (format === 'md') {
+      downloadBlob(`${base}.md`, reportAsMarkdown(report, labels), 'text/markdown;charset=utf-8');
+      return;
+    }
+    if (format === 'csv') {
+      downloadBlob(`${base}.csv`, reportAsCsv(report, labels), 'text/csv;charset=utf-8');
+      return;
+    }
+    if (format === 'html') {
+      downloadBlob(`${base}.html`, reportAsHtml(report, labels), 'text/html;charset=utf-8');
+      return;
+    }
+    if (format === 'pdf') {
+      const html = reportAsHtml(report, labels);
+      const w = window.open('', '_blank');
+      if (!w) {
+        downloadBlob(`${base}.html`, html, 'text/html;charset=utf-8');
+        return;
+      }
+      w.document.open();
+      w.document.write(html);
+      w.document.close();
+      w.focus();
+      setTimeout(() => { try { w.print(); } catch {} }, 350);
+    }
+  }
+
+  async function handleCopyReport() {
+    const report = getReport();
+    if (!report) return;
+    const text = reportAsText(report, (t.app as any) as Record<string, string>);
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1800);
+    } catch {
+      // Fallback
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      ta.remove();
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1800);
+    }
+  }
+
   return (
     <div className="min-h-screen bg-paper text-ink dark:bg-[#111213] dark:text-[#ECEAE6]">
-      <div className="mx-auto max-w-[1400px] px-5 py-6 sm:px-8 sm:py-8 lg:px-10">
+      <div className="mx-auto max-w-[1200px] px-5 py-6 sm:px-8 sm:py-8 lg:px-10">
         {showConfirm && (
           <div className="fixed inset-0 z-50 flex items-center justify-center px-4" role="dialog" aria-modal="true" aria-label={(t.app as any).confirmTitle}>
             <div className="absolute inset-0 bg-stone-900/40 backdrop-blur-[2px]" />
@@ -405,37 +759,7 @@ export default function Analyzer({ awards, initialLang }: Props) {
           </div>
         )}
         {/* Top bar */}
-        <div className="mb-8 flex items-center justify-between gap-4 border-b border-line pb-5">
-          <div className="flex items-center gap-4">
-            <a href="/" className="flex items-center gap-3 group">
-              <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-ink text-[11px] font-bold tracking-[0.08em] text-paper px-1">JL</div>
-              <div className="hidden sm:flex flex-col leading-none">
-                <span className="text-[14px] font-semibold tracking-[-0.01em] text-ink">{(t.nav as any).brand || 'JudgeLens'}</span>
-                <span className="font-mono text-[10px] tracking-[0.14em] text-muted uppercase mt-1">{t.nav.tool}</span>
-              </div>
-            </a>
-          </div>
-          <div className="flex items-center gap-2">
-            <a href="/" className="hidden sm:inline-flex items-center rounded-xl px-3 py-2 text-[13px] font-medium text-muted hover:text-ink transition">{t.nav.home}</a>
-            <a href="/how-it-works" className="hidden md:inline-flex items-center rounded-xl px-3 py-2 text-[13px] font-medium text-muted hover:text-ink transition">{(t.nav as any).howItWorks || 'How it works'}</a>
-            <a href="/terms" className="hidden lg:inline-flex items-center rounded-xl px-3 py-2 text-[13px] font-medium text-muted hover:text-ink transition">{(t.nav as any).terms || 'Terms'}</a>
-            <a href="/feedback" className="inline-flex items-center rounded-xl px-3 py-2 text-[13px] font-medium text-muted hover:text-ink transition">{(t.nav as any).feedback || 'Feedback'}</a>
-            <LanguageToggle lang={lang} onChange={setLang} />
-            <button
-              type="button"
-              onClick={() => {
-                const dark = document.documentElement.classList.toggle('dark');
-                try { localStorage.setItem('theme', dark ? 'dark' : 'light'); } catch {}
-              }}
-              className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-line-strong bg-white text-muted transition hover:text-ink hover:border-stone-400"
-              aria-label="Toggle theme"
-              title="Theme"
-            >
-              <svg className="hidden h-[18px] w-[18px] dark:block" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><circle cx="12" cy="12" r="4"/><path d="M12 2v2.5M12 19.5V22M4.22 4.22l1.77 1.77M17.01 17.01l1.77 1.77M2 12h2.5M19.5 12H22M4.22 19.78l1.77-1.77M17.01 6.99l1.77-1.77"/></svg>
-              <svg className="block h-[18px] w-[18px] dark:hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="M21 12.79A9 9 0 1 1 11.21 3c.2 0 .4 0 .6.02A7 7 0 0 0 21 12.17c0 .21.01.41 0 .62Z"/></svg>
-            </button>
-          </div>
-        </div>
+        <SiteHeader lang={lang} onLangChange={setLang} active="app" />
 
         <header className="mb-8 max-w-3xl">
           <p className="font-mono text-[11px] tracking-[0.18em] text-muted uppercase mb-3">{t.app.eyebrow}</p>
@@ -577,21 +901,43 @@ export default function Analyzer({ awards, initialLang }: Props) {
 
           {/* RESULTS */}
           <section ref={resultsRef} className="min-w-0 rounded-2xl border border-line bg-white p-5 sm:p-6 shadow-[0_1px_2px_rgba(0,0,0,0.04)]">
-            <div className="mb-6 flex items-start justify-between gap-4 border-b border-line pb-5">
-              <div>
-                <p className="font-mono text-[10px] tracking-[0.16em] text-muted uppercase mb-2">{t.app.resultEyebrow}</p>
-                <h2 className="text-[22px] font-semibold tracking-[-0.01em] text-ink">{t.app.resultTitle}</h2>
-                <p className="mt-1.5 text-[13px] leading-6 text-muted">{t.app.resultDesc}</p>
+            <div className="mb-6 border-b border-line pb-5">
+              <div className="flex items-start justify-between gap-4">
+                <div>
+                  <p className="font-mono text-[10px] tracking-[0.16em] text-muted uppercase mb-2">{t.app.resultEyebrow}</p>
+                  <h2 className="text-[22px] font-semibold tracking-[-0.01em] text-ink">{t.app.resultTitle}</h2>
+                  <p className="mt-1.5 text-[13px] leading-6 text-muted">{t.app.resultDesc}</p>
+                </div>
+                <div className="flex-shrink-0">
+                  {loading ? (
+                    <span className="inline-flex items-center gap-2 rounded-full border border-amber-200 bg-amber-50 px-3 py-1.5 font-mono text-[11px] text-amber-700"><span className="h-1.5 w-1.5 rounded-full bg-amber-500 animate-pulse" />{t.app.statusLoading}</span>
+                  ) : result ? (
+                    <span className="inline-flex items-center gap-2 rounded-full border border-[#CFE0D7] bg-accent-soft px-3 py-1.5 font-mono text-[11px] text-[#245C42]"><span className="h-1.5 w-1.5 rounded-full bg-accent" />{t.app.statusReady}</span>
+                  ) : (
+                    <span className="inline-flex items-center gap-2 rounded-full border border-line bg-stone-50 px-3 py-1.5 font-mono text-[11px] text-muted"><span className="h-1.5 w-1.5 rounded-full bg-stone-300" />{t.app.statusIdle}</span>
+                  )}
+                </div>
               </div>
-              <div className="flex-shrink-0">
-                {loading ? (
-                  <span className="inline-flex items-center gap-2 rounded-full border border-amber-200 bg-amber-50 px-3 py-1.5 font-mono text-[11px] text-amber-700"><span className="h-1.5 w-1.5 rounded-full bg-amber-500 animate-pulse" />{t.app.statusLoading}</span>
-                ) : result ? (
-                  <span className="inline-flex items-center gap-2 rounded-full border border-[#CFE0D7] bg-accent-soft px-3 py-1.5 font-mono text-[11px] text-[#245C42]"><span className="h-1.5 w-1.5 rounded-full bg-accent" />{t.app.statusReady}</span>
-                ) : (
-                  <span className="inline-flex items-center gap-2 rounded-full border border-line bg-stone-50 px-3 py-1.5 font-mono text-[11px] text-muted"><span className="h-1.5 w-1.5 rounded-full bg-stone-300" />{t.app.statusIdle}</span>
-                )}
-              </div>
+
+              {!loading && result && (
+                <div className="mt-4 flex flex-wrap items-center gap-2">
+                  <span className="mr-1 text-[12px] font-medium text-muted">{(t.app as any).export || 'Export'}:</span>
+                  <button type="button" onClick={() => handleExport('pdf')} className="inline-flex items-center gap-1.5 rounded-lg border border-line-strong bg-white px-3 py-1.5 text-[12px] font-medium text-ink transition hover:border-stone-400 hover:bg-stone-50">
+                    <svg className="h-3.5 w-3.5 text-muted" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="M14 2H7a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7z"/><path d="M14 2v5h5"/><path d="M9 15h6M9 18h4"/></svg>
+                    {(t.app as any).exportPdf || 'PDF'}
+                  </button>
+                  <button type="button" onClick={() => handleExport('txt')} className="inline-flex items-center rounded-lg border border-line-strong bg-white px-3 py-1.5 text-[12px] font-medium text-ink transition hover:border-stone-400 hover:bg-stone-50">{(t.app as any).exportTxt || 'TXT'}</button>
+                  <button type="button" onClick={() => handleExport('md')} className="inline-flex items-center rounded-lg border border-line-strong bg-white px-3 py-1.5 text-[12px] font-medium text-ink transition hover:border-stone-400 hover:bg-stone-50">{(t.app as any).exportMd || 'Markdown'}</button>
+                  <button type="button" onClick={() => handleExport('csv')} className="inline-flex items-center rounded-lg border border-line-strong bg-white px-3 py-1.5 text-[12px] font-medium text-ink transition hover:border-stone-400 hover:bg-stone-50">{(t.app as any).exportCsv || 'CSV'}</button>
+                  <button type="button" onClick={() => handleExport('json')} className="inline-flex items-center rounded-lg border border-line-strong bg-white px-3 py-1.5 text-[12px] font-medium text-ink transition hover:border-stone-400 hover:bg-stone-50">{(t.app as any).exportJson || 'JSON'}</button>
+                  <button type="button" onClick={() => handleExport('html')} className="inline-flex items-center rounded-lg border border-line-strong bg-white px-3 py-1.5 text-[12px] font-medium text-ink transition hover:border-stone-400 hover:bg-stone-50">{(t.app as any).exportHtml || 'HTML'}</button>
+                  <button type="button" onClick={handleCopyReport} className="inline-flex items-center gap-1.5 rounded-lg border border-line-strong bg-white px-3 py-1.5 text-[12px] font-medium text-ink transition hover:border-stone-400 hover:bg-stone-50">
+                    <svg className="h-3.5 w-3.5 text-muted" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                    {copied ? ((t.app as any).exportCopied || 'Copied!') : ((t.app as any).exportCopy || 'Copy')}
+                  </button>
+                  <span className="ml-auto text-[11px] text-muted hidden sm:inline">{(t.app as any).exportHint || 'Save or share your feedback'}</span>
+                </div>
+              )}
             </div>
 
             {loading && (

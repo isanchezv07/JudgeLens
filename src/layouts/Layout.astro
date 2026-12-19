@@ -19,9 +19,14 @@ const {
   image = '/og.png',
   type = 'website',
   noindex = false,
-  lang = 'es',
+  lang: langProp = 'es',
   structuredData,
 } = Astro.props;
+
+const cookieLang = Astro.cookies.get('lang')?.value;
+const accept = (Astro.request.headers.get('accept-language') || '').toLowerCase();
+const acceptLang = accept.startsWith('es') ? 'es' : (accept.startsWith('en') ? 'en' : '');
+const lang = (cookieLang === 'es' || cookieLang === 'en') ? cookieLang : (acceptLang || langProp);
 
 const site = Astro.site ?? new URL(import.meta.env.PUBLIC_SITE_URL || Astro.url.origin);
 const canonicalPath = Astro.url.pathname.replace(/\/$/, '') || '/';
@@ -147,10 +152,17 @@ const jsonLd = structuredData ?? defaultStructuredData;
     <script is:inline>
       (() => {
         try {
-          const saved = localStorage.getItem('theme');
+          const savedTheme = localStorage.getItem('theme');
           const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-          const dark = saved ? saved === 'dark' : prefersDark;
+          const dark = savedTheme ? savedTheme === 'dark' : prefersDark;
           document.documentElement.classList.toggle('dark', dark);
+        } catch {}
+        try {
+          const savedLang = localStorage.getItem('lang');
+          const lang = (savedLang === 'es' || savedLang === 'en')
+            ? savedLang
+            : ((navigator.language || '').toLowerCase().startsWith('es') ? 'es' : 'en');
+          document.documentElement.lang = lang;
         } catch {}
       })();
     </script>
